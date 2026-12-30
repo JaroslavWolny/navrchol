@@ -244,7 +244,7 @@ export function scoreHour(
       key: 'mlha',
       label: 'Viditelnost',
       points: raw.mlha,
-      detail: `${hour.visibility === null ? 'model ji nehlásí' : `${Math.round(hour.visibility)} m`}${note('vyhled')}`,
+      detail: `${hour.inCloud ? 'místo je v mraku' : hour.visibility === null ? 'model ji nehlásí' : `${Math.round(hour.visibility)} m`}${note('vyhled')}`,
     },
     { key: 'namraza', label: 'Námraza', points: raw.namraza, detail: 'nulová izoterma pod trasou a prší' },
   ]
@@ -332,6 +332,15 @@ export function scoreHour(
       title: 'Mokro a vítr v chladu',
       detail: `Pocitově ${deg(apparent)}. Nepromokavá vrstva a suché oblečení do batohu.`,
       magnitude: raw.podchlazeni,
+    })
+  }
+  if (hour.inCloud && !issues.some((i) => i.key === 'mlha')) {
+    add({
+      key: 'mlha',
+      severity: 'varovani',
+      title: 'Nahoře v mraku',
+      detail: 'Výhled nečekej a měj po ruce navigaci.',
+      magnitude: 1000 - (hour.visibility ?? 1000),
     })
   }
   if (rain >= 1) {

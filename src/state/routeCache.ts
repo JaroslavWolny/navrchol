@@ -48,7 +48,13 @@ export function loadRouteData(route: Route, force = false): Promise<RouteBundle>
 
   const promise = (async () => {
     const track = await trackOf(route)
-    const forecast = await fetchForecast(forecastSites(track.points), 7)
+    // Převýšení nad okolím se nemění, stačí ho zjistit jednou.
+    const known = (await readCached(route))?.forecast.sites ?? []
+    const sites = forecastSites(track.points).map((s) => ({
+      ...s,
+      prominence: known.find((k) => k.lat === s.lat && k.lon === s.lon)?.prominence,
+    }))
+    const forecast = await fetchForecast(sites, 7)
     const bundle = { track, forecast }
     void writeBundle(storeKey(route), bundle)
     return bundle

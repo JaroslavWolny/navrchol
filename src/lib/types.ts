@@ -50,6 +50,8 @@ export interface ForecastSite {
   elevation: number
   /** Index v jednosměrné trati. */
   trackIndex: number
+  /** O kolik metrů vyčnívá nad okolí do 1 km. Null nebo chybí = neví se. */
+  prominence?: number | null
 }
 
 /**
@@ -94,6 +96,8 @@ export interface HourPoint {
   cloudMid: number
   cloudHigh: number
   visibility: number | null
+  /** Místo leží v mraku podle oblačnosti v jeho výšce; dohlednost je pak odhad. */
+  inCloud?: boolean
   freezingLevel: number | null
   /** Výška sněhu na zemi v metrech. */
   snowDepth: number

@@ -41,7 +41,11 @@ const HOW: Array<{ title: string; text: string }> = [
   },
   {
     title: 'Vítr na hřebenech',
-    text: 'Model počítá vítr nad vyhlazeným terénem, na hřebeni proto fouká víc, než ukazuje. Na Sněžce model v 10 m hlásí v průměru 4,4 m/s, observatoř měří 10,2 m/s (leden–srpen 2026). Nad hranicí lesa se proto vítr dorovná na vítr volné atmosféry ve stejné výšce a nárazy na jeho 1,5násobek. Chyba průměrného větru tím klesla na polovinu a appka zachytí 76 % hodin s nárazy nad 75 km/h místo 64 %.',
+    text: 'Model počítá vítr nad vyhlazeným terénem, na vrcholu proto fouká víc, než ukazuje. Nad hranicí lesa se vítr dorovná na volnou atmosféru podle toho, o kolik místo vyčnívá nad okolí: Sněžka celý, plošina u Labské boudy vůbec. Stejný vítr jde i do pocitové teploty. Ověřeno na sedmi horských stanicích ČHMÚ (červenec–prosinec 2026): chyba větru klesla z 9,9 na 6,6 km/h a appka zachytí 73 % hodin s nárazy nad 75 km/h.',
+  },
+  {
+    title: 'Dva modely a mlha',
+    text: 'První tři dny se ukazuje průměr modelů ICON-D2 a ALADIN od ČHMÚ, do rizika jde ten horší. Mlha na vrcholu se pozná podle oblačnosti v jeho výšce, ne jen podle přízemní dohlednosti: na Pradědu a Lysé hoře to zachytí 79 % mlhavých hodin místo 46 %.',
   },
   {
     title: 'Nepříznivý scénář',

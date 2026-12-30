@@ -60,7 +60,7 @@ export interface Horizon {
   angleAt: (azimuth: number) => number
 }
 
-const ELEVATION_URL = 'https://api.open-meteo.com/v1/elevation'
+export const ELEVATION_URL = 'https://api.open-meteo.com/v1/elevation'
 /** Kolik souřadnic snese jeden dotaz. */
 const BATCH = 90
 

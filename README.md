@@ -56,19 +56,21 @@ se kvantily dopočítají lineárně podle výšky. Tlakové hladiny (vítr, tep
 profil) se stahují zvlášť a jen pro místa nad hranicí lesa a pro vrchol.
 
 **Vítr na hřebenech se dopočítává z volné atmosféry.** Model počítá vítr v 10 m
-nad vyhlazeným terénem, takže na vrcholu, který nad okolí vyčnívá, fouká víc, než
-ukazuje. Ověřeno proti hodinovým měřením IMGW (leden–srpen 2026, 5 832 hodin):
+nad vyhlazeným terénem, takže na vrcholu fouká víc, než ukazuje. Nad hranicí lesa
+(1 200 m) se proto dorovná na vítr v tlakové hladině ve výšce místa, a to podle toho,
+o kolik místo vyčnívá nad okolí do 1 km — Sněžka celý, plošina u Labské boudy vůbec.
+Stejný vítr jde i do pocitové teploty. Na sedmi stanicích ČHMÚ (červenec–prosinec
+2026) je chyba průměrného větru 6,6 km/h místo 9,9 a appka zachytí 73 % hodin
+s nárazy nad 75 km/h (práh pro tvrdé NEJDI) místo 61 %. V rozpadu skóre je u takové
+hodiny poznámka „dopočteno z volné atmosféry".
 
-| | Sněžka (model) | Sněžka (měřeno) | Kasprowy Wierch (model) | Kasprowy (měřeno) |
-|---|---|---|---|---|
-| průměrný vítr, 10 m | 4,4 m/s | **10,2 m/s** | 4,5 m/s | 5,6 m/s |
-| `max(10 m, volná atmosféra)` | 7,6 m/s, chyba 7,3 → 4,3 | | 5,1 m/s, chyba 2,4 → 2,4 | |
+**Dva modely, ne jeden.** První tři dny se k nejjemnějšímu modelu přidá ALADIN od
+ČHMÚ. Ukazuje se průměr, do rizika jde ten horší.
 
-Nad hranicí lesa (1 200 m) je proto vítr `max(model, vítr v tlakové hladině ve výšce
-místa)` a nárazy `max(model, 1,5 × ten vítr)` — 1,5 je naměřený medián poměru náraz
-/ průměr na Sněžce. Hodin s nárazy nad 75 km/h (práh pro tvrdé NEJDI) appka
-zachytí 76 % místo 64 %, na chráněném Kasprowém se nic nezhorší. V rozpadu skóre
-je u takové hodiny poznámka „dopočteno z volné atmosféry".
+**Vrchol v mraku.** Přízemní dohlednost z modelu mlhu na vrcholu často nevidí, proto se
+nad hranicí lesa bere i oblačnost ve výšce místa.
+
+Měření, zdroje i to, co se zkusilo a nepomohlo, jsou v [docs/PREDPOVED.md](docs/PREDPOVED.md).
 
 **Stoupání s hysterezí.** Prostý součet kladných rozdílů výšky započítá každý schod
 šumu; u GPX z hodinek to jsou stovky metrů navíc. Počítá se s hysterezí 5 m, což
@@ -244,12 +246,13 @@ npm run build
 ## Data
 
 - [Open-Meteo](https://open-meteo.com) — předpověď, geokódování, výšky (CC-BY 4.0)
+- [ČHMÚ ALADIN](https://open-meteo.com/en/docs/chmi-api) přes Open-Meteo — druhý model na první tři dny
 - [Open-Meteo Ensemble](https://open-meteo.com/en/docs/ensemble-api) — ansámbl pro rizika
   (bez klíče, ale s minutovým limitem; když nedorazí, appka jede dál z jemného modelu
   a řekne to)
 - [BRouter](https://brouter.de) — routování po pěšinách
 - [Waymarked Trails](https://hiking.waymarkedtrails.org) — značené turistické trasy nad mapou v editoru
-- [IMGW](https://danepubliczne.imgw.pl) — hodinová měření ze Sněžky a Kasprowého vrchu, jen na ověření větru (appka je nestahuje)
+- [ČHMÚ](https://opendata.chmi.cz) a [IMGW](https://danepubliczne.imgw.pl) — měření z horských stanic, jen na ověření (appka je nestahuje)
 - [RainViewer](https://rainviewer.com) — srážkový radar
 - [OpenTopoMap](https://opentopomap.org) / OpenStreetMap — mapové dlaždice (CC-BY-SA)
 - Esri Light/Dark Gray Canvas — neutrální podklad pod radar
