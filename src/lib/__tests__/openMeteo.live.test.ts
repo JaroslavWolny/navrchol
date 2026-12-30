@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ensembleModelsFor, fetchForecast } from '../openMeteo'
 import { haze, inversionIn } from '../inversion'
-import { scoreHour } from '../score'
+import { hazardsOf, inFog } from '../conditions'
+import { fetchModels } from '../models'
 import type { ForecastSite } from '../types'
 
 /**
@@ -103,10 +104,9 @@ describe('živé Open-Meteo', () => {
     expect(h.precipitationProbability).toBeGreaterThanOrEqual(0)
     expect(h.precipitationProbability).toBeLessThanOrEqual(100)
 
-    // Skórování hodinu z živých dat unese.
-    const s = scoreHour(h, SNEZKA_WP)
-    expect(s.score).toBeGreaterThanOrEqual(0)
-    expect(s.score).toBeLessThanOrEqual(100)
+    // Výpis jevů hodinu z živých dat unese a nikdy neřekne nic bez doby a místa.
+    const jevy = hazardsOf([{ at: new Date(h.time), where: SNEZKA_WP, hour: h, fog: inFog(h, SNEZKA_WP.elevation) }])
+    expect(jevy.every((j) => j.spans.length > 0 && j.place === 'Sněžka')).toBe(true)
 
     // Oblačnost po vrstvách a UV musí dorazit — bez nich nejde východ a západ.
     expect(h.cloudLow + h.cloudMid + h.cloudHigh).toBeGreaterThanOrEqual(0)
@@ -163,5 +163,23 @@ describe('živé Open-Meteo', () => {
     // vracet data a zbyly dva globály blízko sebe.
     console.log(`šířka p10—p90 teploty: zítra ${zitra.toFixed(1)} °C, za týden ${zaTyden.toFixed(1)} °C`)
     expect(zaTyden).toBeGreaterThan(zitra)
+  })
+})
+
+describe('modely vedle sebe na živo', () => {
+  it('Sněžku pokrývá aspoň osm modelů a teploty jsou rozumné', { timeout: 30000 }, async () => {
+    const set = await fetchModels(SNEZKA_WP).catch((e: Error) => {
+      if (e.message.includes('429')) return null
+      throw e
+    })
+    if (!set) return console.warn('Open-Meteo hlásí limit (429), test přeskočen')
+    expect(set.series.length).toBeGreaterThanOrEqual(8)
+    expect(set.time).toHaveLength(168)
+    for (const s of set.series) {
+      const t = s.temperature.filter((v) => v !== null)
+      expect(t.length).toBeGreaterThan(24)
+      expect(Math.min(...t)).toBeGreaterThan(-45)
+      expect(Math.max(...t)).toBeLessThan(35)
+    }
   })
 })

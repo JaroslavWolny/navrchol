@@ -1,22 +1,14 @@
-import { verdictOf } from '../lib/score'
+import { Icon, weatherColor, weatherIcon } from './Icon'
 import { capital, daysFromToday, parseDay, weekday } from '../lib/format'
+import type { StartOutlook } from '../lib/plan'
 
-export interface DayChip {
-  date: string
-  /** Nejlepší skóre dne; null = ten den se trasa nedá stihnout za světla. */
-  best: number | null
-}
-
-/**
- * Výběr dne jako v kalendáři: den v týdnu, datum a proužek v barvě nejlepšího
- * okna toho dne. Už z výběru je vidět, na který den se vyplatí dívat.
- */
+/** Výběr dne: den v týdnu, datum a ikona počasí nahoře, až tam budeš. */
 export function DayStrip({
   days,
   selected,
   onSelect,
 }: {
-  days: DayChip[]
+  days: Array<{ date: string; outlook: StartOutlook | null }>
   selected: string
   onSelect: (date: string) => void
 }) {
@@ -26,18 +18,13 @@ export function DayStrip({
         const date = parseDay(d.date)
         const rel = daysFromToday(date)
         const name = rel === 0 ? 'Dnes' : rel === 1 ? 'Zítra' : capital(weekday(date))
+        const icon = d.outlook ? weatherIcon(d.outlook.top.hour) : null
+        const on = d.date === selected
         return (
-          <button
-            key={d.date}
-            className="day"
-            aria-pressed={d.date === selected}
-            data-empty={d.best === null}
-            onClick={() => onSelect(d.date)}
-            aria-label={`${name} ${date.getDate()}. ${date.getMonth() + 1}.${d.best === null ? ', nestihne se za světla' : `, nejlépe ${d.best} bodů`}`}
-          >
+          <button key={d.date} className="day" aria-pressed={on} onClick={() => onSelect(d.date)} aria-label={`${name} ${date.getDate()}. ${date.getMonth() + 1}.`}>
             <span className="day-name">{name}</span>
             <span className="day-num">{date.getDate()}</span>
-            <span className="day-bar" data-tone={d.best === null ? 'none' : verdictOf(d.best)} />
+            {icon ? <Icon name={icon} size={17} stroke={2} color={on ? 'var(--go)' : weatherColor(icon)} /> : <span style={{ height: 17 }}>–</span>}
           </button>
         )
       })}

@@ -11,7 +11,7 @@ import type { DayInfo, ForecastSite, HourPoint, PointForecast, Spread } from './
 
 export { SNOW_CM_PER_MM } from './constants'
 
-const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
+export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 const AIR_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 
@@ -133,7 +133,7 @@ export interface RawLocation {
 const asArray = (data: unknown): RawLocation[] =>
   Array.isArray(data) ? (data as RawLocation[]) : [data as RawLocation]
 
-function buildUrl(base: string, params: Record<string, string>): string {
+export function buildUrl(base: string, params: Record<string, string>): string {
   return `${base}?${new URLSearchParams(params).toString()}`
 }
 
@@ -144,13 +144,13 @@ export interface Forecast {
   days: DayInfo[]
   /** Kdy se data stáhla (ms). Na mobilu se běžně kouká na hodinu staré. */
   fetchedAt: number
-  /** Které ansámbly dorazily. Prázdné = ansámbl se nestáhl a skóruje se bez rezervy. */
+  /** Které ansámbly dorazily. Prázdné = ansámbl se nestáhl, horší varianta je jen z modelů. */
   ensembles: string[]
 }
 
 class RateLimited extends Error {}
 
-async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
+export async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const res = await fetch(url, { signal })
   if (res.status === 429) throw new RateLimited('Open-Meteo hlásí limit dotazů (429).')
   if (!res.ok) throw new Error(`Předpověď se nestáhla (${res.status}).`)
@@ -228,7 +228,7 @@ export async function fetchForecast(
     // Bez volné atmosféry zůstane vítr z modelu a moře mlhy se nespočítá.
     getJson(upperUrl, signal).catch(() => null),
     // Ansámbl je velký a bez klíče se mu dá vyčerpat kvóta. Jeho selhání nesmí
-    // shodit celou předpověď — jen se pak skóruje z jemného modelu bez rezervy.
+    // shodit celou předpověď — jen pak chybí horší varianta z ansámblu.
     getJson(ensembleUrl, signal).catch(() => null),
     // Zákal je třešnička pro fotky, ne podklad pro rozhodnutí.
     getJson(airUrl, signal).catch(() => null),

@@ -341,7 +341,7 @@ export function EditorScreen({ route: initial, paceScale, isNew, onSave, onCance
         title="Plán"
         footer={
           roundTrip
-            ? 'Tam a zpět počítá i návrat po stejné cestě — do času, do rezervy do tmy i do skóre. Vypni, když se vracíš lanovkou, autobusem nebo jinudy.'
+            ? 'Tam a zpět počítá i návrat po stejné cestě — do času, do rezervy do tmy i do počasí na trase. Vypni, když se vracíš lanovkou, autobusem nebo jinudy.'
             : loop
               ? 'Okruh končí na startu, návrat je součástí trasy.'
               : 'Počítá se jen cesta tam. Zapni tam a zpět, když se vracíš stejnou cestou.'

@@ -1,4 +1,3 @@
-import { suggestGear, type GearItem } from './gear'
 import {
   breakIndexOf,
   exitMinutes,
@@ -8,15 +7,16 @@ import {
   type RoutePlan,
   type SnowProfile,
 } from './pace'
-import { certaintyOf, scoreRoute, EXPOSED_ABOVE_M, type Preferences, type RouteScore } from './score'
+import { hazardsOf, inFog, rainOf, rainRiskOf, SEVERE, sumOver, type Hazard } from './conditions'
+import { EXPOSED_ABOVE_M } from './constants'
 import { scoreSky, type SkyScore } from './sky'
 import { siteIndexByPoint } from './sites'
 import type { Track } from './routing'
 import type { Forecast } from './openMeteo'
 import type { ForecastSite, HourPoint, PointForecast, Route, Spread, Waypoint } from './types'
 
-/** Trasa, jak se s ní počítá: uložená trasa plus osobní kalibrace tempa a co komu vadí. */
-export type PlannedRoute = Route & PaceLike & { prefs?: Preferences }
+/** Trasa, jak se s ní počítá: uložená trasa plus osobní kalibrace tempa. */
+export type PlannedRoute = Route & PaceLike
 
 /** Index hodiny v předpovědi pro daný okamžik. Řady jsou souvisle po hodinách. */
 export function hourIndex(hours: HourPoint[], at: Date): number {
@@ -37,8 +37,8 @@ export interface PassPoint {
 }
 
 /**
- * Jedna hodina túry: kde v tu hodinu jsi a jaké tam je počasí. Skóre se počítá
- * z těchto vzorků, ne z časů příchodu do bodů trasy.
+ * Jedna hodina túry: kde v tu hodinu jsi a jaké tam je počasí. Z těchto vzorků je
+ * tabulka hodin, graf i výpis nebezpečí, ne z časů příchodu do bodů trasy.
  */
 export interface Sample {
   at: Date
@@ -48,8 +48,10 @@ export interface Sample {
   trackIndex: number
   hour: HourPoint
   spread: Spread
-  /** Skóre téhle hodiny (0—100). */
-  score: number
+  /** Místo je v tu hodinu v mraku nebo v mlze. */
+  fog: boolean
+  /** V tu hodinu jsou nárazy nebo mlha za hranicí, od které se vypisují barevně. */
+  severe: boolean
 }
 
 /** Kdy na trase začne být bouřkové riziko a co z toho plyne pro obrat. */
@@ -65,20 +67,31 @@ export interface StormWindow {
   summit: string
 }
 
+/** Nejvyšší místo trati v hodinu, kdy tam podle tempa budeš. */
+export interface TopPoint {
+  name: string
+  elevation: number
+  at: Date
+  hour: HourPoint
+  fog: boolean
+}
+
 export interface Assessment {
   start: Date
   end: Date
   plan: RoutePlan
-  score: RouteScore
-  /** Časy příchodu do bodů trasy. Pro výpis, ne pro skóre. */
+  /** Null = předpověď tak daleko nesahá. */
+  top: TopPoint | null
+  /** Na co se cestou narazí: fakta s časem a místem. */
+  hazards: Hazard[]
+  /** Kolik za túru spadne: čekané, a horší varianta z ansámblu. */
+  total: { rainMm: number; rainRiskMm: number; snowCm: number; snowRiskCm: number }
+  /** Časy příchodu do bodů trasy. */
   passes: PassPoint[]
-  /** Hodina po hodině po celé túře. Z tohohle se skóruje. */
+  /** Hodina po hodině po celé túře. */
   samples: Sample[]
-  /** Jak moc se skóre hýbe v rozptylu ansámblu. Null = ansámbl nedorazil. */
-  certainty: number | null
   /** Nejširší rozptyl ansámblu na trase. */
   spread: { temperature: number; windGusts: number; precipitation: number }
-  gear: GearItem[]
   sunrise: Date | null
   sunset: Date | null
   startsBeforeSunrise: boolean
@@ -249,15 +262,28 @@ export function assess(route: PlannedRoute, track: Track, forecast: Forecast, st
     ]
   })
 
-  const score = scoreRoute(raw.map((s) => ({ waypoint: s.where, hour: s.hour })), route.prefs)
-  const samples: Sample[] = raw.map((s, i) => ({ ...s, score: score.hourly[i]?.score ?? 0 }))
+  // Oblačnost po hladinách se stahuje jen na vrcholu, ale platí pro celou trasu.
+  const aloft = model.highestSite ? (model.byId.get(model.highestSite.id)?.hours ?? []) : []
+  const fogAt = (hour: HourPoint, elevation: number, at: Date) => inFog(hour, elevation, aloft[hourIndex(aloft, at)])
+  const samples: Sample[] = raw.map((s) => ({
+    ...s,
+    fog: fogAt(s.hour, s.where.elevation, s.at),
+    severe: s.hour.windGustsRisk >= SEVERE.gust || (s.hour.visibility !== null && s.hour.visibility < SEVERE.visibility),
+  }))
 
-  const certainties = samples
-    .map((s) => certaintyOf(s.hour, s.spread, s.where, undefined, route.prefs))
-    .filter((c): c is number => c !== null)
-  const certainty = certainties.length
-    ? Math.round(certainties.reduce((a, b) => a + b, 0) / certainties.length)
-    : null
+  const topIdx = track.points.reduce((best, p, i, arr) => (p.elevation > arr[best].elevation ? i : best), 0)
+  const topAt = new Date(start.getTime() + (plan.elapsed[topIdx] ?? 0) * 60000)
+  const topHour = hourAt(model, track, topIdx, topAt)
+  const highest = [...route.waypoints].sort((x, y) => y.elevation - x.elevation)[0]
+  const topElevation = track.points[topIdx]?.elevation ?? 0
+  const named = highest && Math.abs(highest.elevation - topElevation) < 60
+  const top: TopPoint | null = topHour && {
+    name: named ? highest.name : placeName(walked, plan, plan.elapsed[topIdx] ?? 0),
+    elevation: named ? highest.elevation : topElevation,
+    at: topAt,
+    hour: topHour.hour,
+    fog: fogAt(topHour.hour, topElevation, topAt),
+  }
 
   // Ukazuje se nejširší rozptyl na trase: nejistota patří k té hodině, kde je největší.
   const spread = samples.reduce(
@@ -278,45 +304,22 @@ export function assess(route: PlannedRoute, track: Track, forecast: Forecast, st
 
   const storm = stormWindowOf(route, track, model, plan, start, end, snow)
   const wetGround = wetnessBefore(forecast, start)
-  const top = track.points.reduce((a, p) => (p.elevation > a ? p.elevation : a), -Infinity)
-  const highest = [...route.waypoints].sort((a, b) => b.elevation - a.elevation)[0]
-
-  // Bez jediné hodiny předpovědi se výbava neradí. Prázdné pole by přes Math.min
-  // propadlo jako nula stupňů a appka by si vymyslela čepici a rukavice.
-  const gear =
-    samples.length === 0
-      ? []
-      : suggestGear({
-          minApparent: min(samples.map((s) => s.hour.apparentTemperatureRisk)),
-          maxGusts: max(samples.map((s) => s.hour.windGustsRisk)),
-          totalPrecip: score.rainMm,
-          maxPrecipProbability: max(samples.map((s) => s.hour.precipitationProbability)),
-          maxUv: max(samples.map((s) => s.hour.uvIndex)),
-          minVisibility: minVisibility(samples),
-          maxSnowDepth: max(samples.map((s) => s.hour.snowDepth)),
-          anyIcing: samples.some(
-            (s) =>
-              s.hour.freezingLevel !== null &&
-              s.hour.freezingLevel < s.where.elevation &&
-              s.hour.precipitationRisk > 0.2,
-          ),
-          startsBeforeSunrise,
-          endsAfterSunset,
-          durationMin: plan.minutes,
-          highestName: highest?.name ?? '',
-          highestElevation: Math.round(Number.isFinite(top) ? top : (highest?.elevation ?? 0)),
-        })
 
   return {
     start,
     end,
     plan,
-    score,
+    top,
+    hazards: hazardsOf(samples),
+    total: {
+      rainMm: sumOver(samples, rainOf),
+      rainRiskMm: sumOver(samples, rainRiskOf),
+      snowCm: sumOver(samples, (h) => h.snowfall),
+      snowRiskCm: sumOver(samples, (h) => h.snowfallRisk),
+    },
     passes,
     samples,
-    certainty,
     spread,
-    gear,
     sunrise,
     sunset,
     startsBeforeSunrise,
@@ -405,13 +408,6 @@ function wetnessBefore(forecast: Forecast, start: Date): { mm24: number; mm48: n
   return { mm24, mm48 }
 }
 
-const min = (xs: number[]) => (xs.length ? Math.min(...xs) : 0)
-const max = (xs: number[]) => (xs.length ? Math.max(...xs) : 0)
-const minVisibility = (samples: Sample[]) => {
-  const vs = samples.map((s) => s.hour.visibility).filter((v): v is number => v !== null)
-  return vs.length ? Math.min(...vs) : null
-}
-
 export const dayKey = (at: Date) =>
   `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
 
@@ -428,18 +424,71 @@ export function summitHours(track: Track, forecast: Forecast): { site: ForecastS
   return site && pf ? { site, hours: pf.hours } : null
 }
 
+/** Celá túra při jednom startu, stažená do pár čísel na porovnání. */
+export interface StartOutlook {
+  start: Date
+  end: Date
+  /** Návrat vychází po západu slunce. */
+  dark: boolean
+  top: TopPoint
+  /** Nejsilnější náraz za túru, čekaný a horší varianta. */
+  gust: number
+  gustHigh: number
+  /** Nejnižší pocitová teplota za túru. */
+  apparent: number
+  rainMm: number
+  snowCm: number
+}
+
 export interface DayOutlook {
   date: string
-  /** Skóre trasy podle hodiny startu; null = mimo denní světlo nebo v minulosti. */
-  hourly: Array<number | null>
-  best: { start: Date; score: number; endsAt: Date } | null
+  /** Túra podle hodiny startu; null = v noci, v minulosti nebo za koncem předpovědi. */
+  starts: Array<StartOutlook | null>
   sunrise: SkyScore & { at: Date }
   sunset: SkyScore & { at: Date }
 }
 
+/** Kam až sahá předpověď. Za ní by se jen opakovala poslední hodina. */
+function forecastEnd(forecast: Forecast): number {
+  const hours = forecast.points[0]?.hours
+  return hours?.length ? new Date(hours[hours.length - 1].time).getTime() : 0
+}
+
+function startOutlook(route: PlannedRoute, track: Track, forecast: Forecast, start: Date): StartOutlook | null {
+  const a = assess(route, track, forecast, start)
+  if (!a.top || a.samples.length === 0 || a.end.getTime() > forecastEnd(forecast)) return null
+  const hours = a.samples.map((s) => s.hour)
+  return {
+    start,
+    end: a.end,
+    dark: a.endsAfterSunset,
+    top: a.top,
+    gust: Math.max(...hours.map((h) => h.windGusts)),
+    gustHigh: Math.max(...hours.map((h) => h.windGustsHigh)),
+    apparent: Math.min(...hours.map((h) => h.apparentTemperature)),
+    rainMm: a.total.rainMm,
+    snowCm: a.total.snowCm,
+  }
+}
+
+/** Každý den předpovědi při startu ve stejný čas. Null = ten start už proběhl nebo na něj data nesahají. */
+export function daysAt(
+  route: PlannedRoute,
+  track: Track,
+  forecast: Forecast,
+  clock: { h: number; m: number },
+): Array<{ date: string; outlook: StartOutlook | null }> {
+  const now = new Date()
+  return forecast.days.map((day) => {
+    const start = new Date(`${day.date}T00:00`)
+    start.setHours(clock.h, clock.m, 0, 0)
+    return { date: day.date, outlook: start < now ? null : startOutlook(route, track, forecast, start) }
+  })
+}
+
 /**
- * Pro každý den prozkoumá všechny hodiny startu a řekne, která je nejlepší.
- * Neptáš se „jaké bude v sobotu", ale „kdy přesně mám vyrazit".
+ * Každý den a každá hodina startu od hodiny před východem do západu slunce. Nic se
+ * nehodnotí ani neschovává: návrat po tmě se jen označí.
  */
 export function weekOutlook(route: PlannedRoute, track: Track, forecast: Forecast): DayOutlook[] {
   const now = new Date()
@@ -448,35 +497,15 @@ export function weekOutlook(route: PlannedRoute, track: Track, forecast: Forecas
   return forecast.days.map((day) => {
     const sunrise = new Date(day.sunrise)
     const sunset = new Date(day.sunset)
-    const hourly: Array<number | null> = []
-    let best: DayOutlook['best'] = null
-
-    for (let h = 0; h < 24; h++) {
+    const starts = Array.from({ length: 24 }, (_, h) => {
       const start = new Date(sunrise)
       start.setHours(h, 0, 0, 0)
-
-      // Startovat po setmění, vracet se dlouho po západu ani vyrážet v čase,
-      // který už dávno minul, nedává smysl. Levná kontrola jde před drahým výpočtem.
-      if (start < now || start < addMinutes(sunrise, -60) || start > sunset) {
-        hourly.push(null)
-        continue
-      }
-      const a = assess(route, track, forecast, start)
-      if (a.end > addMinutes(sunset, 30)) {
-        hourly.push(null)
-        continue
-      }
-
-      hourly.push(a.score.score)
-      if (!best || a.score.score > best.score) {
-        best = { start, score: a.score.score, endsAt: a.end }
-      }
-    }
-
+      if (start < now || start < addMinutes(sunrise, -60) || start > sunset) return null
+      return startOutlook(route, track, forecast, start)
+    })
     return {
       date: day.date,
-      hourly,
-      best,
+      starts,
       sunrise: { ...skyAt(summit, sunrise), at: sunrise },
       sunset: { ...skyAt(summit, sunset), at: sunset },
     }

@@ -1,7 +1,7 @@
 {
   "name": "NaVrchol",
   "short_name": "NaVrchol",
-  "description": "Počasí na túru, které řekne, jestli jít, kdy vyrazit a co si vzít.",
+  "description": "Počasí na túru po celé trase: mraky podle výšky, vítr, srážky a teplota v hodinu, kdy tam budeš.",
   "lang": "cs",
   "start_url": "/",
   "scope": "/",

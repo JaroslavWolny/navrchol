@@ -1,94 +1,128 @@
-import { verdictOf } from '../lib/score'
-import { capital, daysFromToday, parseDay, weekday } from '../lib/format'
-import type { DayOutlook } from '../lib/plan'
+import { useState } from 'react'
+import { scaleColor } from './chart'
+import { Segmented } from './ui'
+import { capital, daysFromToday, num, parseDay, signed, weekday } from '../lib/format'
+import { dayKey, type DayOutlook, type StartOutlook } from '../lib/plan'
 
-/**
- * Barva políčka. Jdi je limetková se sytostí podle skóre — 66 a 95 jsou oba
- * „jdi", ale nejsou stejné. Nejdi je šrafované, aby se nedalo poznat jen
- * podle barvy; pod 25 body silněji.
- */
-function cellBackground(s: number): string {
-  const tone = verdictOf(s)
-  if (tone === 'jdi') return `rgba(200, 241, 105, ${(0.32 + 0.68 * Math.min(1, (s - 60) / 36)).toFixed(2)})`
-  if (tone === 'zvaz') return 'var(--warn)'
-  return s < 25
-    ? 'repeating-linear-gradient(135deg, #ff6b4e 0 3px, #ff8c74 3px 6px)'
-    : 'repeating-linear-gradient(135deg, #ff9c88 0 3px, #ffc3b6 3px 6px)'
+type Metric = 'gust' | 'apparent' | 'wet' | 'cloud'
+
+interface MetricSpec {
+  id: Metric
+  label: string
+  unit: string
+  value: (o: StartOutlook) => number
+  text: (v: number) => string
+  /** Hodnoty na krajích stupnice; druhá je nejsytější. */
+  scale: [number, number]
+  note: string
 }
 
-/**
- * Teplotní mapa startů: řádek = den, sloupec = hodina startu, barva = skóre
- * celé túry při startu v tu hodinu.
- */
-export function Heatmap({
-  week,
-  picked,
-  onPick,
-}: {
-  week: DayOutlook[]
-  picked: Date | null
-  onPick: (start: Date) => void
-}) {
-  const hours = new Set<number>()
-  week.forEach((d) => d.hourly.forEach((s, h) => s !== null && hours.add(h)))
-  if (hours.size === 0) return null
-  const from = Math.min(...hours)
-  const to = Math.max(...hours)
-  const cols = Array.from({ length: to - from + 1 }, (_, i) => from + i)
+const METRICS: MetricSpec[] = [
+  {
+    id: 'gust',
+    label: 'Nárazy',
+    unit: 'km/h',
+    value: (o) => o.gust,
+    text: (v) => String(Math.round(v)),
+    scale: [20, 110],
+    note: 'Nejsilnější čekaný náraz za celou túru.',
+  },
+  {
+    id: 'apparent',
+    label: 'Pocitově',
+    unit: '°C',
+    value: (o) => o.apparent,
+    text: (v) => signed(Math.round(v)),
+    scale: [15, -20],
+    note: 'Nejnižší pocitová teplota za celou túru.',
+  },
+  {
+    id: 'wet',
+    label: 'Srážky',
+    unit: 'mm',
+    // Centimetr nového sněhu je zhruba 1,4 mm vody; sčítat jde jen stejné.
+    value: (o) => o.rainMm + o.snowCm / 0.7,
+    text: (v) => (v < 0.05 ? '0' : num(v, v < 10 ? 1 : 0)),
+    scale: [0, 12],
+    note: 'Déšť a sníh dohromady za celou túru, přepočteno na vodu.',
+  },
+  {
+    id: 'cloud',
+    label: 'Mraky',
+    unit: '%',
+    value: (o) => o.top.hour.cloudCover,
+    text: (v) => String(Math.round(v)),
+    scale: [0, 100],
+    note: 'Oblačnost v hodinu, kdy budeš nahoře.',
+  },
+]
 
-  const best = week.reduce<{ date: string; hour: number; score: number } | null>((acc, d) => {
-    d.hourly.forEach((s, h) => {
-      if (s !== null && (!acc || s > acc.score)) acc = { date: d.date, hour: h, score: s }
-    })
-    return acc
-  }, null)
+/** Mapa startů: řádek = den, sloupec = hodina startu, v políčku přímo hodnota. */
+export function Heatmap({ week, picked, onPick }: { week: DayOutlook[]; picked: Date; onPick: (start: Date) => void }) {
+  const [metric, setMetric] = useState<Metric>('gust')
+  const spec = METRICS.find((m) => m.id === metric)!
 
-  const pickedKey =
-    picked &&
-    `${picked.getFullYear()}-${String(picked.getMonth() + 1).padStart(2, '0')}-${String(picked.getDate()).padStart(2, '0')}|${picked.getHours()}`
+  const used = [...new Set(week.flatMap((d) => d.starts.flatMap((s, h) => (s ? [h] : []))))]
+  if (used.length === 0) return null
+  const from = Math.min(...used)
+  // V létě je světlo šestnáct hodin a do políčka se číslo nevejde — bere se každá druhá.
+  const every = Math.max(...used) - from > 9 ? 2 : 1
+  const cols = Array.from({ length: Math.floor((Math.max(...used) - from) / every) + 1 }, (_, i) => from + i * every)
+  const [low, high] = spec.scale
 
   return (
-    <div
-      className="heat"
-      style={{ gridTemplateColumns: `46px repeat(${cols.length}, minmax(0, 1fr))` }}
-      role="grid"
-      aria-label="Skóre podle dne a hodiny startu"
-    >
-      <span />
-      {cols.map((h) => (
-        <span key={h} className="heat-hd">
-          {h % 2 === 0 || cols.length <= 8 ? h : ''}
+    <>
+      <Segmented label="Co ukázat" value={metric} options={METRICS.map((m) => ({ id: m.id, label: m.label }))} onChange={setMetric} />
+      <div className="heat" style={{ gridTemplateColumns: `46px repeat(${cols.length}, minmax(0, 1fr))` }} role="grid" aria-label={`${spec.label} podle dne a hodiny startu`}>
+        <span />
+        {cols.map((h) => (
+          <span key={h} className="heat-hd">
+            {h}
+          </span>
+        ))}
+        {week
+          .filter((d) => d.starts.some(Boolean))
+          .map((d) => {
+            const date = parseDay(d.date)
+            const rel = daysFromToday(date)
+            return [
+              <span key={d.date} className="heat-day">
+                {rel === 0 ? 'Dnes' : rel === 1 ? 'Zítra' : `${capital(weekday(date))} ${date.getDate()}.`}
+              </span>,
+              ...cols.map((h) => {
+                const s = d.starts[h]
+                if (!s) return <span key={`${d.date}-${h}`} className="heat-cell" data-empty="true" />
+                const v = spec.value(s)
+                return (
+                  <button
+                    key={`${d.date}-${h}`}
+                    className="heat-cell"
+                    data-dark={s.dark}
+                    data-picked={dayKey(picked) === d.date && picked.getHours() === h}
+                    style={scaleColor((v - low) / (high - low))}
+                    onClick={() => onPick(s.start)}
+                    aria-label={`${capital(weekday(date))} ${date.getDate()}. v ${h}:00, ${spec.label.toLowerCase()} ${spec.text(v)} ${spec.unit}${s.dark ? ', návrat po tmě' : ''}`}
+                  >
+                    {spec.text(v)}
+                  </button>
+                )
+              }),
+            ]
+          })}
+      </div>
+      <div className="legend">
+        <span>
+          <i className="ramp" />
+          {signed(low)} až {signed(high)} {spec.unit}
         </span>
-      ))}
-      {week.map((d) => {
-        const date = parseDay(d.date)
-        const rel = daysFromToday(date)
-        return [
-          <span key={`${d.date}-l`} className="heat-day">
-            {rel === 0 ? 'Dnes' : `${capital(weekday(date))} ${date.getDate()}.`}
-          </span>,
-          ...cols.map((h) => {
-            const s = d.hourly[h]
-            if (s === null || s === undefined) {
-              return <span key={`${d.date}-${h}`} className="heat-cell" data-empty="true" />
-            }
-            const start = new Date(date)
-            start.setHours(h, 0, 0, 0)
-            return (
-              <button
-                key={`${d.date}-${h}`}
-                className="heat-cell"
-                data-tone={verdictOf(s)}
-                data-best={best?.date === d.date && best.hour === h}
-                data-picked={pickedKey === `${d.date}|${h}`}
-                style={{ background: cellBackground(s) }}
-                onClick={() => onPick(start)}
-                aria-label={`${capital(weekday(date))} ${date.getDate()}. v ${h}:00, ${s} bodů`}
-              />
-            )
-          }),
-        ]
-      })}
-    </div>
+        <span className="end">
+          <i className="line" style={{ background: 'var(--ink)' }} />
+          návrat po tmě
+        </span>
+      </div>
+      <p className="t-cap faint" style={{ marginTop: 10 }}>
+        {spec.note}
+      </p>
+    </>
   )
 }

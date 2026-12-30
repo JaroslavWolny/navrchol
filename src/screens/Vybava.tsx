@@ -2,45 +2,31 @@ import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Screen } from '../components/Screen'
 import { Section } from '../components/ui'
-import { Empty, ErrorState } from '../components/States'
-import { capital, clock, dayLabel } from '../lib/format'
+import { Empty } from '../components/States'
 import { newId, type BaseGearItem, type StoredState } from '../state/store'
-import type { Assessment } from '../lib/plan'
-import type { RouteData } from '../state/useRouteData'
 import type { Route } from '../lib/types'
 
 interface Props {
   route: Route | null
-  data: RouteData
-  assessment: Assessment | null
   state: StoredState
   onToggle: (name: string) => void
   onReset: () => void
   onBaseGearChange: (items: BaseGearItem[]) => void
 }
 
-export function VybavaScreen({ route, data, assessment, state, onToggle, onReset, onBaseGearChange }: Props) {
+export function VybavaScreen({ route, state, onToggle, onReset, onBaseGearChange }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
 
   if (!route) {
     return (
       <Screen title="Výbava">
-        <Empty icon="vybava" title="Žádná trasa" hint="Vyber trasu a appka ti k ní poskládá výbavu podle počasí." />
+        <Empty icon="vybava" title="Žádná trasa" hint="Vyber trasu a odškrtávej si, co už máš sbalené." />
       </Screen>
     )
   }
-  if (data.error && !assessment) {
-    return (
-      <Screen title="Výbava">
-        <ErrorState message={data.error} onRetry={data.reload} />
-      </Screen>
-    )
-  }
-
   const packed = new Set(state.packed[route.id] ?? [])
-  const auto = assessment?.gear ?? []
-  const names = [...auto.map((g) => g.name), ...state.baseGear.map((g) => g.name)]
+  const names = state.baseGear.map((g) => g.name)
   const done = names.filter((n) => packed.has(n)).length
 
   const addItem = () => {
@@ -53,7 +39,7 @@ export function VybavaScreen({ route, data, assessment, state, onToggle, onReset
   return (
     <Screen
       title="Výbava"
-      subtitle={`${route.name}${assessment ? ` · ${dayLabel(assessment.start)} ${clock(assessment.start)}` : ''}`}
+      subtitle={route.name}
       titleAside={
         <span aria-live="polite" style={{ fontSize: 40, lineHeight: 0.9, fontWeight: 800, fontStretch: '70%', fontVariantNumeric: 'tabular-nums' }}>
           {done}
@@ -71,39 +57,7 @@ export function VybavaScreen({ route, data, assessment, state, onToggle, onReset
       </div>
 
       <Section
-        title="Kvůli počasí"
-        aside={auto.length > 0 ? <span className="aside">{auto.length}</span> : undefined}
-        footer={
-          assessment && auto.length > 0
-            ? `Podle předpovědi na ${dayLabel(assessment.start)} od ${clock(assessment.start)} do ${clock(assessment.end)}.`
-            : undefined
-        }
-      >
-        <div className="list">
-          {!assessment ? (
-            <div className="cell">
-              <div className="skel grow" style={{ height: 18 }} />
-            </div>
-          ) : auto.length === 0 ? (
-            <div className="cell">
-              <span className="cell-icon" data-tone="jdi">
-                <Icon name="check" size={18} stroke={2.2} />
-              </span>
-              <div className="cell-main">
-                <div className="cell-title">Nic navíc</div>
-                <div className="cell-sub">Počasí si nic nevynutilo, stačí základ.</div>
-              </div>
-            </div>
-          ) : (
-            auto.map((item) => (
-              <GearRow key={item.name} name={item.name} why={capital(item.why)} checked={packed.has(item.name)} onToggle={() => onToggle(item.name)} />
-            ))
-          )}
-        </div>
-      </Section>
-
-      <Section
-        title="Vždycky"
+        title="Moje věci"
         aside={
           <button className="aside" onClick={() => setEditing((v) => !v)}>
             {editing ? 'Hotovo' : 'Upravit'}
@@ -151,13 +105,11 @@ export function VybavaScreen({ route, data, assessment, state, onToggle, onReset
 
 function GearRow({
   name,
-  why,
   checked,
   onToggle,
   onRemove,
 }: {
   name: string
-  why?: string
   checked: boolean
   onToggle: () => void
   onRemove?: () => void
@@ -186,8 +138,6 @@ function GearRow({
           >
             {name}
           </span>
-          {/* Důvod je u položky pořád — jinak se nedá zpochybnit, proč ji appka přidala. */}
-          {why && <span className="cell-sub" style={{ display: 'block' }}>{why}</span>}
         </span>
       </button>
       {onRemove && (

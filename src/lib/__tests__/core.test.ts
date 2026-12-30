@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compassPoint, haversine, sunAzimuths } from '../geo'
 import {
   exitMinutes,
@@ -10,11 +10,13 @@ import {
   snowProfileOf,
   toblerSpeed,
 } from '../pace'
-import { certaintyOf, DEFAULT_PREFS, scoreHour, scoreRoute, verdictOf, type Preferences } from '../score'
-import { assess } from '../plan'
+import { layersOf, coverAt } from '../clouds'
+import { hazardsOf, inFog, rainOf, type HazardKey, type Moment } from '../conditions'
+import { cloudsVsTop, describe as inWords, spanText } from '../describe'
+import { agreementOf, parseModels } from '../models'
+import { assess, daysAt, weekOutlook } from '../plan'
 import { DEMO_ROUTE_ID, load } from '../../state/store'
 import { scoreSky } from '../sky'
-import { suggestGear } from '../gear'
 import type { Forecast } from '../openMeteo'
 import { withReturn } from '../routing'
 import type { Track } from '../routing'
@@ -146,105 +148,158 @@ describe('tempo', () => {
   })
 })
 
-describe('skóre podmínek', () => {
-  it('klidná hodina dostane plný počet', () => {
-    expect(scoreHour(calm, SNEZKA).score).toBe(100)
+/** Túra po hodinách od osmi: co řádek, to hodina na daném místě. */
+const hike = (...rows: Array<[Waypoint, HourPoint]>): Moment[] =>
+  rows.map(([where, h], i) => ({
+    at: new Date(2026, 8, 20, 8 + i),
+    where,
+    hour: h,
+    fog: inFog(h, where.elevation),
+  }))
+const found = (moments: Moment[], key: HazardKey) => hazardsOf(moments).find((h) => h.key === key)
+
+describe('na co cestou narazíš', () => {
+  it('klidná túra nic nehlásí', () => {
+    expect(hazardsOf(hike([PEC, calm], [SNEZKA, calm]))).toEqual([])
+    expect(hazardsOf([])).toEqual([])
   })
 
-  it('nárazy 90 km/h na exponovaném vrcholu jsou tvrdý zákaz', () => {
-    const r = scoreHour(hour({ windGusts: 90 }), SNEZKA)
-    expect(r.issues.some((i) => i.severity === 'blok' && i.key === 'vitr')).toBe(true)
+  it('silný vítr nese čekané i horší číslo, dobu a místo', () => {
+    const vitr = found(
+      hike([PEC, calm], [SNEZKA, hour({ windGusts: 82, windGustsHigh: 101 })], [RUZOVA, hour({ windGusts: 78 })], [PEC, calm]),
+      'vitr',
+    )!
+    expect(vitr.severe).toBe(true)
+    expect(vitr.title).toBe('Nárazy přes 75 km/h')
+    expect(vitr.detail).toContain('82')
+    expect(vitr.detail).toContain('101')
+    expect(vitr.place).toBe('Sněžka')
+    expect(vitr.whole).toBe(false)
+    expect(spanText(vitr.spans)).toBe('9:00–10:00')
   })
 
-  it('stejné nárazy nízko v údolí zákaz nejsou', () => {
-    const r = scoreHour(hour({ windGusts: 90 }), PEC)
-    expect(r.issues.some((i) => i.severity === 'blok')).toBe(false)
+  it('co přijde jen v horší variantě, se tak i nazve', () => {
+    const vitr = found(hike([SNEZKA, hour({ windGusts: 60, windGustsRisk: 80, windGustsHigh: 90 })]), 'vitr')!
+    expect(vitr.title).toBe('Nárazy možná přes 75 km/h')
   })
 
-  it('bouřka se srážkami je zákaz', () => {
-    const r = scoreHour(hour({ cape: 1500, precipitation: 3 }), SNEZKA)
-    expect(r.issues.some((i) => i.severity === 'blok' && i.key === 'bourka')).toBe(true)
+  it('slabší vítr je jen poznámka a jev se nikdy nevypíše dvakrát', () => {
+    const slabsi = hazardsOf(hike([SNEZKA, hour({ windGusts: 55 })]))
+    expect(slabsi).toHaveLength(1)
+    expect(slabsi[0].severe).toBe(false)
+    const oboje = hazardsOf(hike([PEC, hour({ windGusts: 55 })], [SNEZKA, hour({ windGusts: 90 })]))
+    expect(oboje.filter((h) => h.key === 'vitr')).toHaveLength(1)
+    expect(oboje[0].severe).toBe(true)
   })
 
-  it('déšť pod nulovou izotermou hlásí námrazu', () => {
-    const r = scoreHour(hour({ freezingLevel: 900, precipitation: 1.5 }), SNEZKA)
-    expect(r.issues.some((i) => i.key === 'namraza')).toBe(true)
+  it('bouřka potřebuje energii i srážky, samotná energie je možnost', () => {
+    expect(found(hike([SNEZKA, hour({ cape: 1500, precipitation: 3 })]), 'bourka')!.severe).toBe(true)
+    expect(found(hike([SNEZKA, hour({ cape: 1500 })]), 'bourka')!.severe).toBe(false)
+    expect(found(hike([SNEZKA, hour({ cape: 300, precipitation: 3 })]), 'bourka')).toBeUndefined()
   })
 
-  it('jedno zablokované místo srazí celou trasu na nejdi', () => {
-    const r = scoreRoute([
-      { waypoint: PEC, hour: calm },
-      { waypoint: RUZOVA, hour: calm },
-      { waypoint: SNEZKA, hour: hour({ windGusts: 95 }) },
-    ])
-    expect(r.verdict).toBe('nejdi')
-    expect(r.score).toBeLessThanOrEqual(25)
-    expect(r.weakest?.waypoint.name).toBe('Sněžka')
-  })
-
-  it('nejhorší místo táhne skóre dolů víc než průměr', () => {
-    const vsechnoDobre = scoreRoute([{ waypoint: PEC, hour: calm }, { waypoint: SNEZKA, hour: calm }])
-    const jednoSpatne = scoreRoute([
-      { waypoint: PEC, hour: calm },
-      { waypoint: SNEZKA, hour: hour({ windGusts: 60, precipitation: 2 }) },
-    ])
-    expect(jednoSpatne.score).toBeLessThan(vsechnoDobre.score - 20)
-  })
-
-  it('stejný problém na víc bodech se hlásí jednou', () => {
-    const windy = hour({ windGusts: 55 })
-    const r = scoreRoute([
-      { waypoint: RUZOVA, hour: windy },
-      { waypoint: SNEZKA, hour: windy },
-    ])
-    expect(r.warnings.filter((w) => w.key === 'vitr')).toHaveLength(1)
-  })
-
-  it('rozpad skóre sedí na výsledné číslo', () => {
-    const h = hour({ windGusts: 62, precipitation: 2.4, precipitationProbability: 70, apparentTemperature: -3 })
-    const r = scoreHour(h, SNEZKA)
-    const soucet = r.penalties.reduce((s, p) => s + p.points, 0)
-    // Penalizace se smí přehnat přes sto (liják nemá strop), skóre se drží v nule.
-    expect(Math.max(0, Math.round(100 - soucet))).toBe(r.score)
-
-    const mirne = scoreHour(hour({ windGusts: 55, precipitation: 0.5 }), SNEZKA)
-    const mirneSoucet = mirne.penalties.reduce((s, p) => s + p.points, 0)
-    expect(Math.round(100 - mirneSoucet)).toBe(mirne.score)
-  })
-
-  it('rozpad je seřazený od nejhoršího a nese důvod', () => {
-    const r = scoreHour(hour({ windGusts: 68, precipitation: 0.3 }), SNEZKA)
-    expect(r.penalties[0].label).toBe('Vítr')
-    expect(r.penalties[0].detail).toContain('na hřebeni')
-    for (let i = 1; i < r.penalties.length; i++) {
-      expect(r.penalties[i - 1].points).toBeGreaterThanOrEqual(r.penalties[i].points)
+  it('mokro, zima a vítr se hlásí jen dohromady', () => {
+    const spolu = hour({ apparentTemperature: 3, precipitation: 1.5, windGusts: 50 })
+    expect(found(hike([SNEZKA, spolu]), 'podchlazeni')?.severe).toBe(true)
+    for (const zvlast of [hour({ apparentTemperature: 3, windGusts: 50 }), hour({ apparentTemperature: 3, precipitation: 1.5 }), hour({ precipitation: 1.5, windGusts: 50 })]) {
+      expect(found(hike([SNEZKA, zvlast]), 'podchlazeni')).toBeUndefined()
     }
   })
 
-  it('za bezvadných podmínek nemá co vypsat', () => {
-    expect(scoreHour(calm, SNEZKA).penalties).toHaveLength(0)
+  it('promoklý člověk je mokrý i potom, co přestane pršet', () => {
+    const zima = hour({ apparentTemperature: 2, windGusts: 50 })
+    const po = found(hike([PEC, hour({ precipitation: 2 })], [SNEZKA, zima]), 'podchlazeni')!
+    expect(po.spans).toHaveLength(1)
+    expect(po.spans[0].from.getHours()).toBe(9)
+    expect(found(hike([PEC, calm], [SNEZKA, zima]), 'podchlazeni')).toBeUndefined()
   })
 
-  it('stejný vítr sebere víc bodů nahoře než v údolí', () => {
-    const windy = hour({ windGusts: 60 })
-    const nahore = scoreHour(windy, SNEZKA).penalties.find((p) => p.key === 'vitr')!
-    const dole = scoreHour(windy, PEC).penalties.find((p) => p.key === 'vitr')!
-    expect(nahore.points).toBeGreaterThan(dole.points)
+  it('sníh není déšť', () => {
+    // 2 cm sněhu je 2,86 mm vody — po odečtení nezbyde na déšť nic.
+    const snezi = hour({ precipitation: 2.9, snowfall: 2, apparentTemperature: -2 })
+    expect(rainOf(snezi)).toBe(0)
+    expect(found(hike([SNEZKA, snezi]), 'snezi')).toBeDefined()
+    expect(found(hike([SNEZKA, snezi]), 'dest')).toBeUndefined()
   })
 
-  it('nejslabší místo trasy si nese vlastní rozpad', () => {
-    const r = scoreRoute([
-      { waypoint: PEC, hour: calm },
-      { waypoint: SNEZKA, hour: hour({ windGusts: 66 }) },
+  it('déšť nad hranicí mrazu, hustá mlha a sníh na zemi', () => {
+    expect(found(hike([SNEZKA, hour({ freezingLevel: 900, precipitation: 1.5 })]), 'namraza')).toBeDefined()
+    expect(found(hike([PEC, hour({ freezingLevel: 900, precipitation: 1.5 })]), 'namraza')).toBeUndefined()
+    expect(found(hike([SNEZKA, hour({ visibility: 120 })]), 'mlha')).toMatchObject({ severe: true, detail: 'nejmíň 120 m', whole: true })
+    expect(found(hike([SNEZKA, hour({ snowDepth: 0.71 })]), 'snih')!.title).toBe('Na zemi až 71 cm sněhu')
+  })
+
+  it('přerušovaný jev se vypíše po úsecích', () => {
+    const f = hour({ visibility: 150 })
+    expect(spanText(found(hike([PEC, f], [PEC, calm], [PEC, f], [PEC, f]), 'mlha')!.spans)).toBe('kolem 8:00 a 10:00–11:00')
+    expect(spanText(found(hike([PEC, f], [PEC, calm], [PEC, f], [PEC, calm], [PEC, f]), 'mlha')!.spans)).toBe('místy 8:00–12:00')
+  })
+})
+
+describe('mraky podle výšky', () => {
+  const aloft = (...clouds: Array<[number, number]>) => hour({ clouds: clouds.map(([height, cover]) => ({ height, cover })) })
+  const inverze = aloft([900, 100], [1200, 100], [1600, 0], [3000, 0])
+
+  it('mezi hladinami se dopočítá, bez hladin je null', () => {
+    expect(coverAt(inverze, 1400)).toBeCloseTo(50, 5)
+    expect(coverAt(inverze, 500)).toBe(100)
+    expect(coverAt(inverze, 9000)).toBe(0)
+    expect(coverAt(calm, 1400)).toBeNull()
+  })
+
+  it('najde spodek i vršek každé vrstvy', () => {
+    expect(layersOf(inverze, 800)).toEqual([{ base: null, top: 1400 }])
+    const dve = layersOf(aloft([1000, 0], [2000, 100], [3000, 0], [4000, 0], [5000, 100]), 800)
+    expect(dve).toEqual([
+      { base: 1500, top: 2500 },
+      { base: 4500, top: 5000 },
     ])
-    expect(r.weakest?.waypoint.name).toBe('Sněžka')
-    expect(r.weakest?.penalties.some((p) => p.key === 'vitr')).toBe(true)
+    expect(layersOf(aloft([1000, 10], [3000, 20]), 800)).toEqual([])
   })
 
-  it('prahy verdiktu', () => {
-    expect(verdictOf(84)).toBe('jdi')
-    expect(verdictOf(50)).toBe('zvaz')
-    expect(verdictOf(20)).toBe('nejdi')
+  it('řekne, kde je mrak vůči vrcholu', () => {
+    expect(cloudsVsTop(inverze, 800, 2000)).toContain('Vrchol je nad mrakem')
+    expect(cloudsVsTop(inverze, 800, 2000)).toMatch(/600\s?m pod tebou/)
+    expect(cloudsVsTop(inverze, 800, 1450)).toContain('těsně u jeho horní hrany')
+    expect(cloudsVsTop(inverze, 800, 1000)).toContain('vrchol je v něm')
+    const vysoko = aloft([1000, 0], [2000, 0], [3000, 100], [6000, 100])
+    expect(cloudsVsTop(vysoko, 800, 1600)).toMatch(/Mraky začínají asi v 2\s500\s?m, 900\s?m nad vrcholem/)
+    expect(cloudsVsTop(vysoko, 800, 2450)).toContain('těsně pod jeho spodkem')
+    expect(cloudsVsTop(aloft([1000, 20], [3000, 20]), 800, 1600)).toContain('20 %')
+    expect(cloudsVsTop(calm, 800, 1600)).toContain('není')
+  })
+
+  it('oblačnost ve výšce místa znamená mlhu jen nad hranicí lesa', () => {
+    const mrak = aloft([700, 100], [2000, 100])
+    expect(inFog(calm, 1600, mrak)).toBe(true)
+    expect(inFog(calm, 800, mrak)).toBe(false)
+    expect(inFog(hour({ visibility: 400 }), 800, mrak)).toBe(true)
+  })
+})
+
+describe('modely vedle sebe', () => {
+  const time = Array.from({ length: 24 }, (_, i) => `2026-09-20T${String(i).padStart(2, '0')}:00`)
+  const col = (f: (i: number) => number | null) => time.map((_, i) => f(i))
+  const set = parseModels({
+    time: time as never,
+    temperature_2m_icon_d2: col(() => 4),
+    precipitation_icon_d2: col((i) => (i === 10 ? 3 : 0)),
+    temperature_2m_ecmwf_ifs: col(() => 8),
+    precipitation_ecmwf_ifs: col(() => 0),
+    // Krátký model: na odpoledne už nedosáhne.
+    temperature_2m_icon_eu: col((i) => (i < 9 ? 1 : null)),
+    precipitation_icon_eu: col((i) => (i < 9 ? 5 : null)),
+    temperature_2m_gfs_global: col(() => null),
+  })
+  const at = (h: number) => new Date(2026, 8, 20, h)
+
+  it('model bez dat pro místo se vynechá', () => {
+    expect(set.series.map((s) => s.id)).toEqual(['icon_d2', 'icon_eu', 'ecmwf_ifs'])
+  })
+
+  it('shoda se počítá jen z modelů, které túru pokryjí celou', () => {
+    expect(agreementOf(set, at(8), at(14), at(11))).toEqual({ models: 2, wet: 1, total: [0, 3], temperature: [4, 8] })
+    expect(agreementOf(set, new Date(2026, 8, 25, 8), new Date(2026, 8, 25, 14), new Date(2026, 8, 25, 11))).toBeNull()
   })
 })
 
@@ -280,131 +335,7 @@ describe('barevnost oblohy', () => {
   })
 })
 
-describe('výbava', () => {
-  const base = {
-    minApparent: 12,
-    maxGusts: 15,
-    totalPrecip: 0,
-    maxPrecipProbability: 0,
-    maxUv: 2,
-    minVisibility: 20000,
-    maxSnowDepth: 0,
-    anyIcing: false,
-    startsBeforeSunrise: false,
-    endsAfterSunset: false,
-    durationMin: 180,
-    highestName: 'Sněžka',
-    highestElevation: 1603,
-  }
-
-  it('za hezkého počasí nic nepřidává', () => {
-    expect(suggestGear(base)).toHaveLength(0)
-  })
-
-  it('vítr si vyžádá větrovku a uvede proč', () => {
-    const g = suggestGear({ ...base, maxGusts: 58 })
-    expect(g[0].name).toBe('Větrovka')
-    expect(g[0].why).toContain('58')
-  })
-
-  it('výstup před svítáním znamená čelovku', () => {
-    const g = suggestGear({ ...base, startsBeforeSunrise: true })
-    expect(g.some((i) => i.name.startsWith('Čelovka'))).toBe(true)
-  })
-
-  it('túra na celý den chce jídlo a vodu', () => {
-    const g = suggestGear({ ...base, durationMin: 330 })
-    expect(g.some((i) => i.name.includes('2,5 l vody'))).toBe(true)
-  })
-})
-
-
-describe('kalibrace srážek', () => {
-  const rain = (mm: number, probability = 100) =>
-    scoreHour(hour({ precipitation: mm, precipitationProbability: probability }), SNEZKA).score
-
-  it('mrholení pustí dál, trvalý déšť už ne', () => {
-    expect(verdictOf(rain(0.3))).toBe('jdi')
-    expect(verdictOf(rain(2))).toBe('zvaz')
-    expect(verdictOf(rain(3))).toBe('zvaz')
-  })
-
-  it('liják není totéž co déšť — penalizace nemá strop', () => {
-    expect(rain(8)).toBeLessThan(rain(4))
-    expect(rain(15)).toBeLessThan(rain(8))
-    expect(verdictOf(rain(8))).toBe('nejdi')
-    expect(rain(15)).toBe(0)
-  })
-
-  it('skóruje se z nepříznivého kvartilu, ne z mediánu', () => {
-    const median = scoreHour(hour({ precipitation: 0, precipitationRisk: 0 }), SNEZKA).score
-    const risk = scoreHour(hour({ precipitation: 0, precipitationRisk: 3 }), SNEZKA).score
-    expect(median).toBe(100)
-    expect(risk).toBeLessThan(70)
-  })
-
-  it('vysoká šance na srážky sebere body i bez vody v kvantilu', () => {
-    expect(rain(0, 90)).toBeLessThan(100)
-    expect(rain(0, 0)).toBe(100)
-  })
-})
-
-describe('podchlazení a promočení', () => {
-  it('mokro, chlad a vítr dohromady jsou tvrdý zákaz', () => {
-    const r = scoreHour(
-      hour({ apparentTemperature: 3, precipitation: 1.5, precipitationProbability: 90, windGusts: 50 }),
-      SNEZKA,
-    )
-    expect(r.issues.some((i) => i.severity === 'blok' && i.key === 'podchlazeni')).toBe(true)
-  })
-
-  it('každá ta věc zvlášť zákaz není', () => {
-    const chlad = scoreHour(hour({ apparentTemperature: 3 }), SNEZKA)
-    const vitr = scoreHour(hour({ windGusts: 50 }), SNEZKA)
-    const dest = scoreHour(hour({ precipitation: 1.5 }), PEC)
-    for (const r of [chlad, vitr, dest]) {
-      expect(r.issues.some((i) => i.severity === 'blok')).toBe(false)
-    }
-  })
-
-  it('kombinace sebere víc bodů než součet jejích částí', () => {
-    const spolu = scoreHour(
-      hour({ apparentTemperature: 8, precipitation: 2, windGusts: 45 }),
-      SNEZKA,
-    )
-    const bezDeste = scoreHour(hour({ apparentTemperature: 8, windGusts: 45 }), SNEZKA)
-    const bezVetru = scoreHour(hour({ apparentTemperature: 8, precipitation: 2 }), SNEZKA)
-    const ztrata = (s: number) => 100 - s
-    expect(ztrata(spolu.score)).toBeGreaterThan(ztrata(bezDeste.score) + ztrata(bezVetru.score) * 0.9)
-    expect(spolu.penalties.some((p) => p.key === 'podchlazeni')).toBe(true)
-  })
-
-  it('promočení se kumuluje: pátá hodina v dešti bolí víc než první', () => {
-    const wet = hour({ precipitation: 1.2, precipitationProbability: 95, apparentTemperature: 9 })
-    const r = scoreRoute(Array.from({ length: 5 }, () => ({ waypoint: SNEZKA, hour: wet })))
-    expect(r.weakest?.penalties.some((p) => p.key === 'mokro')).toBe(true)
-    expect(r.rainMm).toBeCloseTo(6, 1)
-    // Stejná hodina jednorázově musí vyjít lépe než jako pátá v řadě.
-    expect(scoreHour(wet, SNEZKA).score).toBeGreaterThan(r.weakest!.score)
-  })
-})
-
 describe('sníh', () => {
-  it('sněžení se nepočítá jako promočení, ale jako sníh', () => {
-    // 2 cm sněhu je 2,86 mm vody — po odečtení nezbyde na déšť nic.
-    const r = scoreHour(
-      hour({ precipitation: 2.9, snowfall: 2, precipitationProbability: 95, apparentTemperature: -2 }),
-      SNEZKA,
-    )
-    expect(r.penalties.some((p) => p.key === 'snih')).toBe(true)
-    expect(r.penalties.some((p) => p.key === 'srazky')).toBe(false)
-  })
-
-  it('metr sněhu na zemi sebere body i za bezvětří', () => {
-    const r = scoreHour(hour({ snowDepth: 0.8 }), SNEZKA)
-    expect(r.penalties.find((p) => p.key === 'snih')!.points).toBeGreaterThan(15)
-  })
-
   it('prošlapávání zpomalí tempo', () => {
     expect(snowFactor(0.1)).toBe(1)
     expect(snowFactor(0.5)).toBeLessThan(0.6)
@@ -434,86 +365,6 @@ describe('sníh', () => {
   })
 })
 
-describe('co komu vadí', () => {
-  const prefs = (comfort: Partial<Preferences['comfort']>, bansOff: Preferences['bansOff'] = []): Preferences => ({
-    comfort: { ...DEFAULT_PREFS.comfort, ...comfort },
-    bansOff,
-  })
-  const vsechnoJedno = prefs({ dest: 'nevadi', vitr: 'nevadi', chlad: 'nevadi', horko: 'nevadi', snih: 'nevadi', vyhled: 'nevadi' })
-
-  it('komu déšť nevadí, tomu celodenní mrholení verdikt nezkazí', () => {
-    const mokro = Array.from({ length: 4 }, () => ({ waypoint: PEC, hour: hour({ precipitation: 2 }) }))
-    expect(scoreRoute(mokro).verdict).toBe('zvaz')
-    expect(scoreRoute(mokro, prefs({ dest: 'nevadi' })).verdict).toBe('jdi')
-  })
-
-  it('průtrž mračen se počítá i tomu, komu déšť nevadí', () => {
-    const lijak = hour({ precipitation: 15, precipitationProbability: 100 })
-    expect(verdictOf(scoreHour(lijak, PEC, undefined, prefs({ dest: 'nevadi' })).score)).toBe('zvaz')
-  })
-
-  it('komu to vadí, tomu to bere víc bodů', () => {
-    const h = hour({ apparentTemperature: 29 })
-    const bodu = (p: Preferences) => scoreHour(h, PEC, undefined, p).penalties.find((x) => x.key === 'teplota')!
-    expect(bodu(prefs({ horko: 'vadi' })).points).toBeGreaterThan(bodu(DEFAULT_PREFS).points)
-    expect(bodu(prefs({ horko: 'vadi' })).detail).toContain('vadí víc')
-    // Chlad a horko jsou dvě různé věci: kdo nesnáší horko, tomu se zima nepřitíží.
-    const zima = hour({ apparentTemperature: -2 })
-    expect(scoreHour(zima, PEC, undefined, prefs({ horko: 'vadi' })).score).toBe(scoreHour(zima, PEC).score)
-  })
-
-  it('bouřka a podchlazení se podle nastavení nemění', () => {
-    const h = hour({ cape: 900, precipitation: 2, apparentTemperature: 7, windGusts: 35 })
-    const body = (p?: Preferences) =>
-      Object.fromEntries(scoreHour(h, SNEZKA, undefined, p).penalties.map((x) => [x.key, x.points]))
-    expect(body(vsechnoJedno).bourka).toBe(body().bourka)
-    expect(body(vsechnoJedno).podchlazeni).toBe(body().podchlazeni)
-  })
-
-  it('nastavení pohodlí samo tvrdý zákaz nevypne', () => {
-    const r = scoreRoute([{ waypoint: SNEZKA, hour: hour({ windGusts: 90 }) }], vsechnoJedno)
-    expect(r.verdict).toBe('nejdi')
-    expect(r.blockers.map((b) => b.key)).toContain('vitr')
-  })
-
-  it('vypnutý zákaz verdikt nepřebije, ale varuje jako první', () => {
-    const body = [
-      { waypoint: SNEZKA, hour: hour({ windGusts: 90 }) },
-      { waypoint: SNEZKA, hour: hour({ time: '2026-09-20T10:00', precipitation: 1.5 }) },
-    ]
-    const r = scoreRoute(body, prefs({ vitr: 'nevadi', dest: 'nevadi' }, ['vitr']))
-    expect(r.blockers).toHaveLength(0)
-    expect(r.score).toBeGreaterThan(25)
-    expect(r.warnings[0]).toMatchObject({ key: 'vitr', bypassed: true })
-    expect(r.warnings[0].detail).toContain('vypnutý')
-  })
-
-  it('nastavení z dřívější verze se doplní o výchozí hodnoty', () => {
-    localStorage.setItem('navrchol.v1', JSON.stringify({ settings: { paceScale: 1.2 } }))
-    expect(load().settings).toEqual({ paceScale: 1.2, prefs: DEFAULT_PREFS })
-    localStorage.setItem(
-      'navrchol.v1',
-      JSON.stringify({ settings: { paceScale: 1, prefs: { comfort: { dest: 'nevadi' }, bansOff: ['mlha'] } } }),
-    )
-    expect(load().settings.prefs).toEqual(prefs({ dest: 'nevadi' }, ['mlha']))
-    localStorage.clear()
-  })
-})
-
-describe('jistota z ansámblu', () => {
-  it('široký rozptyl znamená menší jistotu', () => {
-    const h = hour({ precipitation: 1, precipitationRisk: 3, windGusts: 40, windGustsRisk: 55 })
-    const uzky = certaintyOf(h, { ...noSpread, precipitation: 0.2, windGusts: 5 }, SNEZKA)
-    const siroky = certaintyOf(h, { ...noSpread, precipitation: 4, windGusts: 40 }, SNEZKA)
-    expect(uzky).not.toBeNull()
-    expect(siroky!).toBeLessThan(uzky!)
-  })
-
-  it('bez ansámblu se jistota nepředstírá', () => {
-    expect(certaintyOf(calm, { ...noSpread, members: 0 }, SNEZKA)).toBeNull()
-  })
-})
-
 describe('vzorkování po hodinách', () => {
   const DOLE: Waypoint = { id: 'd', name: 'Parkoviště', lat: 50.0, lon: 15.0, elevation: 600 }
   const NAHORE: Waypoint = { id: 'n', name: 'Hřeben', lat: 50.1, lon: 15.2, elevation: 1400 }
@@ -536,9 +387,8 @@ describe('vzorkování po hodinách', () => {
     expect(a.passes.some((p) => p.hour.time === '2026-09-20T09:00')).toBe(false)
     expect(a.samples.some((s) => s.hour.time === '2026-09-20T09:00')).toBe(true)
 
-    const jenBody = scoreRoute(a.passes.map((p) => ({ waypoint: p.waypoint, hour: p.hour })))
-    expect(jenBody.verdict).toBe('jdi')
-    expect(a.score.verdict).toBe('nejdi')
+    expect(a.hazards.find((h) => h.key === 'dest')?.title).toBe('Déšť přes 1 mm/h')
+    expect(a.total.rainMm).toBeCloseTo(20, 1)
   })
 
   it('vzorky pokryjí celou túru bez děr', () => {
@@ -718,7 +568,7 @@ describe('tam a zpět', () => {
     expect(b.samples.length).toBeGreaterThan(a.samples.length)
   })
 
-  it('odpolední bouřka na sestupu se do verdiktu dostane až s návratem', () => {
+  it('odpolední bouřka na sestupu se vypíše až s návratem', () => {
     // Nahoře jsi kolem desáté, dole zpátky odpoledne. Bouřka ve 13:00 potká
     // jen toho, kdo počítá i cestu zpátky.
     const forecast = fakeForecast([DOLE, NAHORE], (i) =>
@@ -730,8 +580,51 @@ describe('tam a zpět', () => {
 
     expect(jenTam.samples.some((s) => s.hour.time === '2026-09-20T13:00')).toBe(false)
     expect(iZpet.samples.some((s) => s.hour.time === '2026-09-20T13:00')).toBe(true)
-    expect(jenTam.score.blockers).toHaveLength(0)
-    expect(iZpet.score.blockers.some((b) => b.key === 'bourka')).toBe(true)
+    expect(jenTam.hazards.some((h) => h.key === 'bourka')).toBe(false)
+    expect(iZpet.hazards.some((h) => h.key === 'bourka' && h.severe)).toBe(true)
+  })
+})
+
+describe('starty v týdnu', () => {
+  const DOLE: Waypoint = { id: 'd', name: 'Parkoviště', lat: 50.0, lon: 15.0, elevation: 600 }
+  const NAHORE: Waypoint = { id: 'n', name: 'Hřeben', lat: 50.1, lon: 15.2, elevation: 1400 }
+  const trasa: Route = { id: 't', name: 'T', waypoints: [DOLE, NAHORE], startTime: '07:00', pace: 'stredni', roundTrip: true }
+  const track = withReturn(fakeTrack([DOLE, NAHORE]))
+  afterEach(() => vi.useRealTimers())
+
+  it('návrat po tmě se jen označí, neschová', () => {
+    vi.useFakeTimers({ now: new Date('2026-09-19T00:00') })
+    const week = weekOutlook(trasa, track, fakeForecast([DOLE, NAHORE], (i) => ({ windGusts: i })))
+    const den = week[1]
+    // V noci se nestartuje, od hodiny před východem do západu ano.
+    expect(den.starts[4]).toBeNull()
+    expect(den.starts[7]).toMatchObject({ dark: false })
+    expect(den.starts[18]).toMatchObject({ dark: true })
+    expect(den.starts[19]).toMatchObject({ dark: true })
+    expect(den.starts[20]).toBeNull()
+    // Číslo platí pro celou túru, ne pro hodinu startu.
+    expect(den.starts[7]!.gust).toBeGreaterThan(10)
+    // Poslední den: co přesáhne konec předpovědi, se nedomýšlí.
+    expect(week[2].starts[18]).toBeNull()
+  })
+
+  it('dny ve stejný čas: co už proběhlo, je prázdné', () => {
+    vi.useFakeTimers({ now: new Date('2026-09-19T09:00') })
+    const days = daysAt(trasa, track, fakeForecast([DOLE, NAHORE]), { h: 7, m: 30 })
+    expect(days.map((d) => d.outlook?.start.getHours() ?? null)).toEqual([null, 7, 7])
+    expect(days[1].outlook!.start.getMinutes()).toBe(30)
+    expect(days[1].outlook!.top.elevation).toBe(1400)
+  })
+
+  it('popis slovy sedí na data', () => {
+    const forecast = fakeForecast([DOLE, NAHORE], (i) => (i === 9 ? { precipitation: 2, windGusts: 40 } : {}))
+    const a = assess(trasa, track, forecast, new Date('2026-09-20T07:00:00'))
+    const slova = Object.fromEntries(inWords(a, forecast.points[1].hours, 600).map((x) => [x.label, x.text]))
+    expect(Object.keys(slova)).toEqual(['Mraky', 'Srážky', 'Vítr', 'Teplota'])
+    expect(slova['Srážky']).toMatch(/^Za túru 2,0 mm deště/)
+    expect(slova['Vítr']).toMatch(/40 km\/h v\s9:00/)
+    const sucho = assess(trasa, track, fakeForecast([DOLE, NAHORE]), new Date('2026-09-20T07:00:00'))
+    expect(inWords(sucho, [], 600)[1].text).toMatch(/^Sucho/)
   })
 })
 
@@ -763,6 +656,16 @@ describe('uložená data', () => {
     expect(b.roundTrip).toBeUndefined()
     // Kdo si ukázku vědomě přepnul na jednosměrnou, tomu to appka nepřepíše.
     expect(c.roundTrip).toBe(false)
+    localStorage.clear()
+  })
+
+  it('nastavení ze starší verze, kde se ještě hodnotilo, nespadne a zákazy se zahodí', () => {
+    localStorage.setItem(
+      'navrchol.v1',
+      JSON.stringify({ settings: { paceScale: 1.2, prefs: { comfort: { dest: 'nevadi' }, bansOff: ['mlha'] } } }),
+    )
+    expect(load().settings).toEqual({ paceScale: 1.2, calibratedFrom: undefined })
+    expect(load().settings).not.toHaveProperty('prefs')
     localStorage.clear()
   })
 

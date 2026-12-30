@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FRESH_MS, loadRouteData, readCached, signatureOf, type RouteBundle } from './routeCache'
-import { weekOutlook, type DayOutlook, type PlannedRoute } from '../lib/plan'
+import { daysAt, type PlannedRoute, type StartOutlook } from '../lib/plan'
 import { isRateLimited, type Forecast } from '../lib/openMeteo'
 import { withReturn, type Track } from '../lib/routing'
 import type { Route } from '../lib/types'
@@ -120,7 +120,7 @@ export function useRouteData(route: Route | null): RouteData {
 }
 
 /**
- * Výhled pro všechny uložené trasy, aby seznam mohl ukázat nejlepší okno u každé.
+ * Výhled pro všechny uložené trasy, aby seznam mohl ukázat počasí na vrcholu u každé.
  * Nejdřív z uložených dat, pak postupně ze sítě — jedna trasa po druhé, s pauzou.
  * Ansámbl má minutový limit a pět tras obnovených naráz ho vyčerpá; pak by se
  * nestáhla ani trasa, na kterou se člověk zrovna dívá. Seznam proto obnovuje
@@ -130,7 +130,7 @@ const LIST_STALE_MS = 2 * 3_600_000
 const LIST_GAP_MS = 4000
 
 export interface RouteOutlook {
-  week: DayOutlook[]
+  days: Array<{ date: string; outlook: StartOutlook | null }>
   track: Track
   fetchedAt: number
 }
@@ -138,15 +138,16 @@ export interface RouteOutlook {
 export function useAllOutlooks(routes: PlannedRoute[]): Record<string, RouteOutlook> {
   const [byRoute, setByRoute] = useState<Record<string, RouteOutlook>>({})
   const key = routes
-    .map((r) => `${r.id}:${signatureOf(r)}:${r.roundTrip}:${r.pace}:${r.breakMin}:${r.paceScale}:${JSON.stringify(r.prefs)}`)
+    .map((r) => `${r.id}:${signatureOf(r)}:${r.roundTrip}:${r.pace}:${r.breakMin}:${r.startTime}:${r.paceScale}`)
     .join('|')
 
   useEffect(() => {
     let alive = true
     const put = (route: PlannedRoute, data: RouteBundle) => {
       const track = route.roundTrip ? withReturn(data.track) : data.track
-      const week = weekOutlook(route, track, data.forecast)
-      setByRoute((prev) => ({ ...prev, [route.id]: { week, track, fetchedAt: data.forecast.fetchedAt } }))
+      const [h, m] = route.startTime.split(':').map(Number)
+      const days = daysAt(route, track, data.forecast, { h, m: m || 0 })
+      setByRoute((prev) => ({ ...prev, [route.id]: { days, track, fetchedAt: data.forecast.fetchedAt } }))
     }
 
     void (async () => {

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { LINE, createMap, pinIcon, toneColors, topoLayer } from './maps'
-import { verdictOf } from '../lib/score'
 import type { Sample } from '../lib/plan'
 import type { Track } from '../lib/routing'
 
@@ -12,23 +11,23 @@ interface Props {
 }
 
 /**
- * Skóre pro každý bod trati: z hodiny, ve které tam podle tempa budeš.
- * U túry tam a zpět se každé místo míjí dvakrát a ukáže se horší z obou
- * průchodů — na mapě je jedna čára, a má říct, kde to ten den zlobí.
+ * Které body trati se míjejí v hodinu s nárazy nebo mlhou za hranicí (SEVERE).
+ * U túry tam a zpět se každé místo míjí dvakrát a stačí jeden z obou průchodů —
+ * na mapě je jedna čára.
  */
-function scoreByPoint(track: Track, samples: Sample[]): number[] {
+function severeByPoint(track: Track, samples: Sample[]): boolean[] {
   const n = track.points.length
-  const out = new Array<number>(n).fill(100)
+  const out = new Array<boolean>(n).fill(false)
   const sorted = [...samples].sort((a, b) => a.trackIndex - b.trackIndex || a.at.getTime() - b.at.getTime())
   for (let k = 0; k < sorted.length; k++) {
     const a = sorted[k]
     const b = sorted[k + 1] ?? a
-    const s = Math.min(a.score, b.score)
-    for (let i = a.trackIndex; i <= (k + 1 < sorted.length ? b.trackIndex : n - 1); i++) out[i] = Math.min(out[i], s)
+    if (!a.severe && !b.severe) continue
+    for (let i = a.trackIndex; i <= (k + 1 < sorted.length ? b.trackIndex : n - 1); i++) out[i] = true
   }
   if (track.turnIndex !== undefined) {
     const t = track.turnIndex
-    for (let i = 0; i <= t; i++) out[i] = Math.min(out[i], out[2 * t - i] ?? 100)
+    for (let i = 0; i <= t; i++) out[i] ||= out[2 * t - i] ?? false
   }
   return out
 }
@@ -58,7 +57,7 @@ export function RouteMap({ track, samples, height = 220 }: Props) {
 
     const end = track.turnIndex ?? track.points.length - 1
     const pts = track.points.slice(0, end + 1)
-    const scores = scoreByPoint(track, samples)
+    const severe = severeByPoint(track, samples)
     const colors = toneColors()
     const latlngs = pts.map((p) => [p.lat, p.lon] as [number, number])
 
@@ -67,10 +66,9 @@ export function RouteMap({ track, samples, height = 220 }: Props) {
     L.polyline(latlngs, { color: LINE.ink, weight: LINE.inkWeight, opacity: 1, lineJoin: 'round' }).addTo(g)
     let from = 0
     for (let i = 1; i <= end; i++) {
-      const tone = verdictOf(scores[i])
-      if (i === end || verdictOf(scores[i + 1]) !== tone) {
+      if (i === end || severe[i + 1] !== severe[i]) {
         L.polyline(latlngs.slice(from, i + 1), {
-          color: colors[tone],
+          color: severe[i] ? colors.severe : colors.plain,
           weight: LINE.coreWeight,
           opacity: 1,
           lineJoin: 'round',

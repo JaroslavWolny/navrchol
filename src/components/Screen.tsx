@@ -18,7 +18,7 @@ interface Props {
   subtitle?: ReactNode
   /**
    * Popisek verzálkami nad titulkem, v jednom řádku s tlačítky. Pak je titulek
-   * menší a je to tlačítko (Verdikt: výběr trasy).
+   * menší a je to tlačítko (Počasí: výběr trasy).
    */
   eyebrow?: ReactNode
   /** Obsah vedle velkého titulku (vpravo). */

@@ -39,6 +39,12 @@ export function clock(date: Date): string {
   return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
+/** „v 9:20", „ve 12:45" — předložka podle toho, jak se hodina čte. */
+export function atClock(date: Date): string {
+  const h = date.getHours()
+  return `${[2, 3, 4, 12, 13, 14].includes(h) || h >= 20 ? 've' : 'v'}${NBSP}${clock(date)}`
+}
+
 /** „07:05" pro `<input type="time">`. */
 export function hhmm(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`

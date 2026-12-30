@@ -32,20 +32,16 @@ export function canvasLayer(): L.TileLayer {
   })
 }
 
-/** Barvy verdiktu pro Leaflet, který CSS proměnné v SVG cestách nezná. */
-export function toneColors(): Record<'jdi' | 'zvaz' | 'nejdi', string> {
+/** Barvy trasy pro Leaflet, který CSS proměnné v SVG cestách nezná. */
+export function toneColors(): { plain: string; severe: string } {
   const cs = getComputedStyle(document.documentElement)
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback
-  return {
-    jdi: v('--go', '#c8f169'),
-    zvaz: v('--warn', '#ffc74a'),
-    nejdi: v('--stop', '#ff6b4e'),
-  }
+  return { plain: v('--go', '#c8f169'), severe: v('--stop', '#ff6b4e') }
 }
 
 /**
  * Kresba trasy: světlý lem, černá čára a uvnitř barevné jádro. Jádro je
- * limetkové, nebo po úsecích v barvě verdiktu.
+ * limetkové, v úsecích se silným větrem nebo hustou mlhou korálové.
  */
 export const LINE = { halo: '#e3e7df', ink: '#0e1210', haloWeight: 10, inkWeight: 6, coreWeight: 2.5 } as const
 

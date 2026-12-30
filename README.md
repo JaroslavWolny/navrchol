@@ -1,6 +1,8 @@
 # NaVrchol
 
-Plánovač túr, který místo obrázku sluníčka řekne, **jestli jít, kdy vyrazit a co si vzít**.
+Počasí na túru po celé trase, **v hodinu, kdy tam podle svého tempa budeš**: mraky podle
+výšky vůči vrcholu, vítr, srážky, teplota a dohlednost. Appka nic nehodnotí a neříká,
+jestli jít. Ukáže všechno, co o počasí ví, a rozhodnutí nechá na člověku.
 Mobilní PWA, česky, bez účtu a bez backendu.
 
 **Živě: [navrchol.vercel.app](https://navrchol.vercel.app)** — na mobilu přidej na plochu.
@@ -16,7 +18,7 @@ odpověď na jinou: „v kolik mám vyrazit a co mě na hřebeni čeká, až tam
 otázky a dřív na obě odpovídala jedna věc. Teplota, oblačnost po vrstvách,
 dohlednost a nulová izoterma se berou z nejjemnějšího modelu, který na dané místo
 dosáhne (`best_match` — v Krkonoších ICON-D2 na 2,2 km, v Alpách ICON-CH1).
-Veličiny, na kterých stojí rozhodnutí, jdou z pravého ansámblu:
+Horší varianta („může být až“) jde z pravého ansámblu:
 
 | oblast | ansámbly | členů |
 |---|---|---|
@@ -26,21 +28,17 @@ Veličiny, na kterých stojí rozhodnutí, jdou z pravého ansámblu:
 
 Jemný ansámbl sahá jen na dva dny, proto se mísí s hrubšími a každý člen váží stejně.
 
-**Proč ne „shoda čtyř modelů".** Porovnávat ICON-D2 (2,2 km) s ECMWF (11 km) měří
+**Proč ne „shoda čtyř modelů" jako číslo.** Porovnávat ICON-D2 (2,2 km) s ECMWF (11 km) měří
 rozlišení, ne nejistotu: ICON-D2 dává na Sněžce nárazy 40—106 km/h, ECMWF 6—63.
 Horší je, co ta míra dělala s předstihem — jemné modely po dvou dnech přestanou
 vracet data, zbydou dva globály blízko sebe a „shoda" **roste**. Naměřeno na
 Sněžce starým vzorcem: 61 % na zítřek, 49 % na pozítří, 77 % na příští pátek.
 Ansámbl to má správně, protože jeho rozptyl s předstihem roste (test to hlídá).
 
-**Skóruje se z nepříznivého kvartilu.** Riziková hodnota je horší z dvojice
-„jemný model" a „p75 ansámblu" — ostrý jemný model se nesmí ztratit v ansámblu
-hrubších členů a chvost ansámblu se nesmí ztratit za jedním hezkým scénářem.
-Pravděpodobnost srážek není hodnota z modelu, ale podíl členů, kterým prší.
-
-**Jistota** je to, o kolik bodů se skóre hýbe mezi nejlepší a nepříznivou
-variantou ansámblu. Ne „modely se shodly na čísle", ale „verdikt se v rozptylu
-nehýbe" — což je jediná otázka, která při rozhodování něco znamená.
+**Čekané a horší.** Každá důležitá veličina má dvě čísla. Horší je u srážek a pocitové
+teploty horší z dvojice „jemný model" a „p75 ansámblu", u nárazů p90 — ostrý jemný model
+se nesmí ztratit v ansámblu hrubších členů a chvost ansámblu se nesmí ztratit za jedním
+hezkým scénářem. Pravděpodobnost srážek není hodnota z modelu, ale podíl členů, kterým prší.
 
 **Předpověď podél celé trati, ne jen v naklikaných bodech.** Trasa „parkoviště →
 vrchol" měla dřív předpověď jen na parkovišti a na vrcholu; hřeben mezi nimi neměl
@@ -61,8 +59,7 @@ nad vyhlazeným terénem, takže na vrcholu fouká víc, než ukazuje. Nad hrani
 o kolik místo vyčnívá nad okolí do 1 km — Sněžka celý, plošina u Labské boudy vůbec.
 Stejný vítr jde i do pocitové teploty. Na sedmi stanicích ČHMÚ (červenec–prosinec
 2026) je chyba průměrného větru 6,6 km/h místo 9,9 a appka zachytí 73 % hodin
-s nárazy nad 75 km/h (práh pro tvrdé NEJDI) místo 61 %. V rozpadu skóre je u takové
-hodiny poznámka „dopočteno z volné atmosféry".
+s nárazy nad 75 km/h místo 61 %.
 
 **Dva modely, ne jeden.** První tři dny se k nejjemnějšímu modelu přidá ALADIN od
 ČHMÚ. Ukazuje se průměr, do rizika jde ten horší.
@@ -82,93 +79,88 @@ výpočtem tempa vyhladí klouzavým průměrem přes ±40 m.
 vs. 7,0 km po pěšině. BRouter navíc vrací výšku v každém bodě, takže výškový profil
 je zadarmo a Toblerova funkce se počítá na každém úseku zvlášť. Když BRouter nepojede, spadne se na vzdušnou čáru — ale s výškami terénu každých 150 m, ne jen s výškami koncových bodů.
 
-**Skóruje se hodinu po hodině, ne v bodech trasy.** Trasa o dvou bodech na šest
-hodin měla dřív oskórované dvě hodiny ze šesti; bouřka mezi nimi do verdiktu
-nepromluvila vůbec. Teď se pro každou hodinu túry dohledá, kde v tu hodinu podle
+**Počítá se hodinu po hodině, ne v bodech trasy.** Trasa o dvou bodech na šest
+hodin by jinak ukázala dvě hodiny ze šesti a bouřka mezi nimi by nebyla vidět vůbec. Teď se pro každou hodinu túry dohledá, kde v tu hodinu podle
 tempa jsi — včetně skutečné výšky trati, takže hřeben mezi dvěma waypointy se
-posoudí jako hřeben.
+bere jako hřeben.
 
 **Túra tam a zpět je celá túra.** Plán uměl jen cestu tam: kdo si návrat nenaklikal
-jako další body, tomu se počítala půlka — délka, rezerva do tmy, výbava i to, které
-hodiny se vůbec oskórovaly. Přitom odpoledne na sestupu přicházejí bouřky. Přepínač
+jako další body, tomu se počítala půlka — délka, rezerva do tmy i to, které
+hodiny se vůbec ukázaly. Přitom odpoledne na sestupu přicházejí bouřky. Přepínač
 v editoru trať zrcadlí (obrátka se neopakuje) a Tobler počítá klesání vlastní
 rychlostí, takže návrat čas nezdvojnásobí, jen prodlouží.
 
 **Pauza nahoře patří do plánu.** Dvacet minut na vrcholu posune návrat, rezervu do
-tmy i nejpozdější start před bouřkou — a skóruje se, protože nahoře sedíš
-v největším větru. U tam a zpět je pauza na obrátce, jinak na nejvyšším bodě.
+tmy i nejpozdější start před bouřkou — a počítá se i počasí na ní, protože nahoře
+sedíš v největším větru. U tam a zpět je pauza na obrátce, jinak na nejvyšším bodě.
 
 **Tempo se dá zkalibrovat na sebe.** Rozdíl mezi lidmi je větší než rozdíl mezi
 vzorci pro čas chůze (±30 %). V nastavení se zadá, za jak dlouho člověk opravdu
 ušel některou z uložených tras, a všechny odhady se přepočítají jeho tempem.
 
-**Nejhorší hodina váží 60 %.** Túra je tak dobrá jako její nejslabší úsek. Průměr
-by zatajil jednu smrtelnou hodinu na hřebeni mezi sedmi hezkými.
+**Na co narazíš: fakta místo bodů.** Appka dřív počítala skóre a verdikt jdi / zvaž /
+nejdi. Jenže co komu vadí, je na něm, a jedno číslo zakryje, jestli za ním stojí mlha,
+nebo vichr. Teď vypíše, co na túře překročí pevnou hranici, kdy, kde a jak moc
+(`src/lib/conditions.ts`):
 
-**Srážky bez stropu.** Penalizace za déšť se dřív zastavila na 6,7 mm/h, takže
-liják a průtrž mračen sebraly stejně bodů a 15 mm/h na hřebeni vycházelo jako
-„zvaž". Nová křivka drží první milimetry drahé (mokrý je mokrý) a extrém nechá
-utrhnout se dolů: 2 mm/h trvale je „zvaž", 8 mm/h „nejdi", 15 mm/h nula.
+| jev | korálově | šedě |
+|---|---|---|
+| nárazy | od 75 km/h | od 50 km/h |
+| bouřky | CAPE od 1 200 J/kg a srážky | CAPE od 500 J/kg |
+| mlha | dohlednost pod 300 m | v mraku nebo pod 1 km |
+| mokro, zima a vítr | pocitově do 6 °C, nárazy od 40 km/h, promočený | |
+| mráz | pocitově do −15 °C, nárazy od 50 km/h | |
+| déšť, sněžení, sníh | | od 1 mm/h, 0,5 cm/h, 20 cm na zemi |
+| déšť nad hranicí mrazu | | od 0,2 mm/h |
 
-**Podchlazení je součin, ne součet.** Osm stupňů, dva milimetry a nárazy 45 km/h
-vypadají každý zvlášť nevinně — dohromady je to nejčastější důvod zásahu horské
-služby. Mokro s chladem a větrem je proto vlastní penalizace, a nad prahem tvrdý
-zákaz. Promočení se navíc kumuluje po hodinách: pátá hodina v dešti bolí víc než
-první, protože nasáklé vrstvy netopí ani potom, co přestane pršet.
+Hlídá se horší varianta předpovědi: co se vypíše, nemusí přijít, ale může.
 
-**Sníh není déšť.** Vodní hodnota sněžení se od srážek odečte a sníh má vlastní
-penalizaci — nepromočí, ale zavře značky. Ležící sníh navíc zpomaluje tempo:
-prošlapávání se počítá po úsecích podle výšky sněhu v jejich nadmořské výšce, takže
-v půl metru vyjde návrat o hodiny později.
+**Promočení se nevrací.** Osm stupňů, dva milimetry a nárazy 45 km/h vypadají každý
+zvlášť nevinně, dohromady je to častý důvod zásahu horské služby. Kdo jednou zmokl
+(1,5 mm), počítá se jako mokrý až do konce túry, i když přestane pršet.
+
+**Sníh není déšť.** Vodní hodnota sněžení se od srážek odečte. Ležící sníh zpomaluje
+tempo: prošlapávání se počítá po úsecích podle výšky sněhu v jejich nadmořské výšce,
+takže v půl metru vyjde návrat o hodiny později.
 
 **Obrat před bouřkou v hodinách, ne ve frázi.** Appka najde první hodinu, kdy CAPE
 přeleze 500 J/kg a aspoň dvě pětiny členů hlásí srážky, a od ní odečte sestup
 z nejvyššího bodu pod hranici lesa (po skutečné trati, kratším z obou směrů). Z toho
 vyjde čas obratu a nejpozdější start.
 
-**Rozpočet světla a stav terénu.** Pod verdiktem je rezerva mezi koncem túry
+**Rozpočet světla a stav terénu.** Na Počasí je rezerva mezi koncem túry
 a západem slunce a kolik spadlo za 24 a 48 hodin před startem — rozbahněná pěšina,
 klouzavé kameny a vysoká voda v brodech jsou věci, které předpověď na samotný den
 neřekne.
 
-**Tvrdé zákazy přebijí skóre.** Nárazy nad 75 km/h na exponovaném místě, bouřka
-s CAPE nad 1 200, viditelnost pod 300 m, pocitově −15 °C ve větru nebo mokro
-s pocitovými 6 °C a nárazy nad 40 km/h znamenají NEJDI bez ohledu na to, jak hezky
-vyšel zbytek.
+**Kdy jít bez doporučení.** Tabulka dnů při stejném čase startu a mapa startů den × hodina
+s přepínačem veličiny (nárazy, pocitově, srážky, mraky). Políčko je celá túra při tom
+startu a je v něm přímo hodnota. Návrat po tmě se neschová, jen označí čárkou.
 
-**Co komu vadí, si každý nastaví.** Jednomu zkazí túru mrholení, druhý jde
-v dešti rád a nesnáší horko. V Nastavení → Co mi vadí má déšť, vítr, chlad, horko,
-sníh a výhled každý vlastní volbu: *Vadí* body násobí 1,5, *Nevadí* 0,35. Nevadí
-není nula schválně — čtyři hodiny deště po 2 mm/h zůstanou jdi (běžně zvaž), ale hodina průtrže mračen
-(15 mm/h) pořád stáhne verdikt na zvaž. Bouřka, podchlazení a námraza nejsou otázka
-pohodlí a berou body všem stejně. Tvrdé zákazy jdou vypnout jen jednotlivě vlastním
-přepínačem, ne přes „Nevadí", aby si nikdo nevypnul vichr na hřebeni tím, že mu
-vadí míň vítr. Vypnutý zákaz verdikt nepřebije, ale nebezpečí zůstane jako první
-varování v korálové barvě a body za něj se počítají dál. V rozpadu skóre je
-u každé upravené položky poznámka „tobě vadí víc" nebo „tobě moc nevadí".
-
-**Skóre jde rozporovat.** Verdikt neukáže jen číslo, ale i jeho rozpad: kolik bodů
-sebral chlad, vítr, srážky, podchlazení, promočení, sníh, bouřka, viditelnost
-a námraza — a v kterou hodinu a kde na trase.
-
-**Radar přímo u verdiktu.** Když je jistota nízká, appka radí ověřit si radar —
-tak ho rovnou ukáže (RainViewer, poslední dvě hodiny, bez klíče).
+**Radar u trasy.** RainViewer, poslední dvě hodiny, bez klíče.
 
 **Barevnost východu a západu** se počítá z oblačnosti po vrstvách: vysoká chytá
 barvu (ideál kolem 45 %), nízká zacloní obzor a je proto **násobič**, ne sčítanec —
 při zavřeném obzoru nepomůže sebehezčí cirrus nad hlavou.
 
-**Meteogram vrcholu s oblačností po výškách.** Vrstvy nízká/střední/vysoká neřeknou,
-jestli mrak leží pod vrcholem, na něm, nebo nad ním. Pro vrchol se proto zvlášť
-stahuje oblačnost v deseti tlakových hladinách (1000–300 hPa) i s jejich skutečnou
-výškou a v záložce Kdy jít se kreslí jako meteogram na celý výhled: teplota,
-oblačnost po výškách s čarou vrcholu, srážky a vítr se směrem. Když šedá přetne
-čáru vrcholu, budeš nahoře v mraku; když leží celá pod ní, je to moře mlhy.
-Graf ukazuje tytéž hodnoty, ze kterých se skóruje (vítr dorovnaný na hřeben,
-nárazy a srážky z p75 ansámblu), aby graf a verdikt neříkaly dvě různé věci.
-Modely vedle sebe jako meteoblue MultiModel appka záměrně nekreslí, viz „Proč ne
-shoda čtyř modelů". Hladiny pod terénem modelu (v horách 1000 hPa) jsou
-extrapolované, takže mlha v nížinách je orientační.
+**Meteogram je hlavní.** Vrstvy nízká/střední/vysoká neřeknou, jestli mrak leží pod
+vrcholem, na něm, nebo nad ním. Pro vrchol se proto zvlášť stahuje oblačnost v deseti
+tlakových hladinách (1000–300 hPa) i s jejich skutečnou výškou a kreslí se podle
+nadmořské výšky. Má tři pohledy:
+
+- **Túra** — mraky v čase a v nich hora, po které jdeš. Kde čára cesty vejde do šedé,
+  vejdeš do mraku. Pod tím vítr, nárazy a srážky v místě, kde v tu hodinu budeš.
+- **Celý týden** — totéž pro vrchol na celý výhled, s teplotou.
+- **Modely** — až dvanáct modelů vedle sebe (`src/lib/models.ts`): teplota každého
+  a jejich průměr, srážky podle toho, kolik modelů je čeká, a oblačnost po šesti hodinách.
+  Stahuje se až po otevření záložky. Ukazuje, kde se předpovědi rozcházejí; čísla jinde
+  v appce na něm nestojí, viz „Proč ne shoda čtyř modelů". Nárazy chybí schválně, bez
+  dorovnání na hřeben by vycházely slabší, než budou.
+
+Pod grafem je tentýž obsah slovy (`src/lib/describe.ts`): kde leží mrak vůči vrcholu, kdy
+a kolik spadne, odkud a jak fouká. Hladiny jsou od sebe stovky metrů, takže hrana mraku
+je odhad mezi nimi. Hladiny pod terénem modelu (v horách 1000 hPa) jsou extrapolované,
+takže mlha v nížinách je orientační.
 
 **Na fotky se počítá i to, co se nedá stáhnout.** Open-Meteo dává jen východ
 a západ pro rovný obzor, takže zbytek si appka spočítá sama (`src/lib/sun.ts`,
@@ -198,19 +190,17 @@ Tokeny a sdílené prvky jsou v `src/styles.css`.
 
 **Alpský monochrom a jedna barva.** Kamenně šedá plocha (`#E9EBE6`), skoro černý
 inkoust a jediná výrazná barva, limetková. Barva se objeví jen tam, kde nese význam:
-verdikt (limetková jdi, žlutá zvaž, korálová nejdi) a aktivní stav. Na limetkové
-a žluté je vždy tmavý text. Verdikt nikdy jen barvou — vždy i slovo nebo číslo,
-„nejdi" je v mapě startů navíc šrafované.
+limetková je aktivní stav a tvoje cesta, korálová a červená hodnota za nebezpečnou
+hranicí, modrá srážky a nula. Barva nikdy nestojí sama, vždy je u ní číslo nebo slovo.
 
 **Úzká tučná čísla, data v monospace.** Archivo s proměnnou šířkou (titulky, velká
 čísla) a Geist Mono (časy, jednotky, popisky verzálkami). Písma jsou v balíčku
 (`@fontsource-variable`), ne z Google Fonts: appka musí jet bez signálu a nemá
 komu hlásit, kdo si ji otevřel.
 
-**Vlastní je to, co ukazuje data.** Karta verdiktu s časovou osou túry (hodina
-s horším verdiktem dostane jeho barvu), průběh túry (výškový profil v čase:
-pauza je rovinka, nad každou hodinou počasí tam, kde v ní budeš), teplotní mapa
-startů, meteogram vrcholu a trasa na mapě s jádrem v barvě verdiktu.
+**Vlastní je to, co ukazuje data.** Čtyři velká čísla pro nejvyšší místo v hodinu, kdy
+tam budeš, meteogram s horou uvnitř mraků, tabulka hodin, mapa startů a trasa na mapě,
+na které jsou úseky se silným větrem nebo hustou mlhou korálové.
 
 **Plovoucí černá lišta.** Pět záložek, aktivní má limetkový podklad; obsah pod
 lištou plynule mizí do pozadí. Editor trasy je podřízená obrazovka bez lišty:

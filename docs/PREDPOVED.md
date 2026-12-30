@@ -68,8 +68,8 @@ s nárazy nad 75 km/h, ICON-D2 46 %.
 **Mlha z oblačnosti ve výšce místa.** Model na vrcholu hlásí dvacet kilometrů, i když
 vrchol vězí v mraku. Nad 1 200 m se proto bere i oblačnost v tlakových hladinách
 (≥ 50 %). Praděd a Lysá hora: zachyceno 46 → 79 % hodin s dohledností pod 1 km, planých
-16 → 17 %. Na datech IMGW lepší ve všech čtyřech řezech. Je to odhad, takže bere body
-a varuje, ale tvrdý zákaz pod 300 m nespouští.
+16 → 17 %. Na datech IMGW lepší ve všech čtyřech řezech. Je to odhad, takže se
+vypíše jako mrak, ale korálově (pod 300 m) ne.
 
 ## Co se zkusilo a nepoužilo
 

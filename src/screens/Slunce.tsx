@@ -529,7 +529,7 @@ const RIDGES = [
 
 /**
  * Obloha jako plakát: vodorovné barevné pásy místo přechodu, vrstvené hřebeny
- * a oblačnost po vrstvách — přesně to, z čeho se skóre počítá.
+ * a oblačnost po vrstvách — přesně to, z čeho se počítají body za východ a západ.
  */
 function SkyVisual({ layers, rise }: { layers: SkyScore['layers']; rise: boolean }) {
   // Oblaka v pevných místech: kolik jich je, říká pokrytí vrstvy.

@@ -48,18 +48,12 @@ describe('celý plán na živých datech', () => {
 
     const a = assess(route, track, forecast, start)
     expect(a.passes).toHaveLength(3)
-    expect(a.score.score).toBeGreaterThanOrEqual(0)
-    expect(a.score.score).toBeLessThanOrEqual(100)
-    expect(['jdi', 'zvaz', 'nejdi']).toContain(a.score.verdict)
-    // Ansámbl je velká odpověď a minutový limit Open-Meteo je skutečný; když
-    // nedorazí, appka i tak musí dát verdikt — jen bez rezervy na horší scénář.
-    if (forecast.ensembles.length > 0) {
-      expect(a.certainty).not.toBeNull()
-      expect(a.certainty!).toBeGreaterThanOrEqual(0)
-      expect(a.certainty!).toBeLessThanOrEqual(100)
-    }
+    expect(a.top!.elevation).toBe(1603)
+    expect(a.top!.at.getTime()).toBeGreaterThan(start.getTime())
+    expect(a.total.rainRiskMm).toBeGreaterThanOrEqual(0)
+    expect(a.hazards.every((h) => h.title.length > 0 && h.spans.length > 0)).toBe(true)
 
-    // Skóruje se hodinu po hodině po celé túře, ne jen v bodech trasy.
+    // Počítá se hodinu po hodině po celé túře, ne jen v bodech trasy.
     expect(a.samples.length).toBeGreaterThan(a.passes.length)
     expect(a.samples[0].at.getTime()).toBe(start.getTime())
     for (let i = 1; i < a.samples.length; i++) {
@@ -80,25 +74,20 @@ describe('celý plán na živých datech', () => {
     const k = low.hours.findIndex((h) => h.time.endsWith('T12:00')) + 24
     expect(high.hours[k].temperature).toBeLessThan(low.hours[k].temperature)
 
-    // Výbava má u každé položky důvod.
-    expect(a.gear.every((g) => g.why.length > 0)).toBe(true)
-
     const week = weekOutlook(route, track, forecast)
     expect(week).toHaveLength(7)
     for (const d of week) {
-      expect(d.hourly).toHaveLength(24)
+      expect(d.starts).toHaveLength(24)
       expect(d.sunrise.score).toBeGreaterThanOrEqual(0)
       expect(d.sunset.score).toBeLessThanOrEqual(100)
       // V noci se nestartuje.
-      expect(d.hourly[2]).toBeNull()
+      expect(d.starts[2]).toBeNull()
     }
-    // Aspoň jeden den v týdnu musí mít použitelné okno.
-    expect(week.some((d) => d.best !== null)).toBe(true)
-
-    const bestDay = week.filter((d) => d.best).sort((x, y) => y.best!.score - x.best!.score)[0]
-    console.log(
-      `nejlepší okno: ${bestDay.date} v ${bestDay.best!.start.getHours()}:00, skóre ${bestDay.best!.score}, jistota ${a.certainty} %`,
-    )
+    // Zítra se dá vyrazit a každé políčko má čísla, i když se vrací po tmě.
+    const zitra = week[1].starts.filter((s) => s !== null)
+    expect(zitra.length).toBeGreaterThan(5)
+    expect(zitra.every((s) => s.gustHigh >= s.gust && Number.isFinite(s.apparent))).toBe(true)
+    console.log(`zítra: ${zitra.length} startů, nárazy ${Math.round(Math.min(...zitra.map((s) => s.gust)))} až ${Math.round(Math.max(...zitra.map((s) => s.gust)))} km/h`)
     console.log(
       `trať ${track.lengthKm.toFixed(1)} km, ↑${track.ascentM} m, ${track.fallback ? 'vzdušná čára' : 'po pěšinách'}`,
     )
@@ -106,13 +95,13 @@ describe('celý plán na živých datech', () => {
 })
 
 describe('neúplná data', () => {
-  it('předpověď bez míst nesmí vyrobit nesmyslné hodiny ani výbavu', async () => {
+  it('předpověď bez míst nesmí vyrobit nesmyslné hodiny ani jevy', async () => {
     const track = await fetchTrack(WPS)
     const forecast = { sites: [], points: [], days: [], fetchedAt: Date.now(), ensembles: [] }
     const a = assess(route, track, forecast, new Date())
     expect(a.passes).toHaveLength(0)
     expect(a.samples).toHaveLength(0)
-    expect(a.score.verdict).toBe('nejdi')
-    expect(a.gear).toEqual([])
+    expect(a.top).toBeNull()
+    expect(a.hazards).toEqual([])
   })
 })

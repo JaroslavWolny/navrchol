@@ -13,7 +13,7 @@ const STROKE: Record<string, JSX.Element> = {
       <path d="M8.2 5.5h6.3a3.25 3.25 0 0 1 0 6.5h-5a3.25 3.25 0 0 0 0 6.5h6.3" />
     </>
   ),
-  verdikt: <path d="M2.5 19.5 9 8.5l3.6 6 2.4-3.6 6.5 8.6zM9 8.5V3.5l3.2 1.3L9 6.1" />,
+  pocasi: <path d="M2.5 19.5 9 8.5l3.6 6 2.4-3.6 6.5 8.6zM9 8.5V3.5l3.2 1.3L9 6.1" />,
   kdy: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
@@ -195,9 +195,9 @@ export function weatherIcon(hour: {
   capeRisk: number
 }): IconName {
   if (hour.capeRisk >= 800 && hour.precipitationRisk >= 0.5) return 'storm'
-  if (hour.visibility !== null && hour.visibility < 1000) return 'fog'
   const wet = Math.max(hour.precipitation, hour.precipitationRisk * 0.6)
   if (wet >= 0.2) return hour.snowfallRisk > 0.1 ? 'snow' : 'rain'
+  if (hour.visibility !== null && hour.visibility < 1000) return 'fog'
   if (hour.cloudCover >= 75) return 'cloud'
   if (hour.cloudCover >= 25) return 'cloudSun'
   return 'sun'

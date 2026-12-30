@@ -25,10 +25,10 @@ export interface Route {
   pace: PaceKey
   /**
    * Vracíš se po stejné trati? Pak se počítá i cesta zpátky — do času, do rezervy
-   * do tmy i do toho, které hodiny se vůbec oskórují.
+   * do tmy i do toho, které hodiny se vůbec ukážou.
    */
   roundTrip?: boolean
-  /** Pauza na nejvyšším bodě v minutách. Sedíš na hřebeni, takže se skóruje i ona. */
+  /** Pauza na nejvyšším bodě v minutách. Sedíš na hřebeni, takže se počítá i ona. */
   breakMin?: number
   /**
    * Trať z importovaného GPX. Když je, nepočítá se trasa po pěšinách, ale jde se
@@ -60,7 +60,7 @@ export interface ForecastSite {
  * Tvar počasí (teplota, oblačnost, dohlednost, nulová izoterma) je z nejjemnějšího
  * modelu, který na dané místo dosáhne. Veličiny, na kterých stojí rozhodnutí, mají
  * navíc kvantily z ansámblu: hodnota bez přípony je z modelu, `*Risk` je nepříznivý
- * kvartil — a právě z něj se skóruje. `*High` je devátý decil pro chvostové varování.
+ * kvartil — to je „horší" u srážek a pocitové teploty. `*High` je devátý decil, „může být až" u nárazů.
  */
 export interface HourPoint {
   time: string

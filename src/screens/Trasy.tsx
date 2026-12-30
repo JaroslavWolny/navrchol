@@ -1,23 +1,19 @@
 import { useMemo, useRef, useState } from 'react'
-import { Icon } from '../components/Icon'
+import { Icon, weatherColor, weatherIcon } from '../components/Icon'
 import { Screen } from '../components/Screen'
 import { Cell, Sheet } from '../components/ui'
 import { Empty } from '../components/States'
 import { useAllOutlooks } from '../state/useRouteData'
 import { importGpx } from '../lib/gpx'
-import { verdictOf } from '../lib/score'
-import { capital, clock, dayLabel, durationShort, km, metres, plural } from '../lib/format'
-import type { DayOutlook, PlannedRoute } from '../lib/plan'
+import { SEVERE } from '../lib/conditions'
+import { capital, daysFromToday, deg, durationShort, km, metres, parseDay, plural, weekday } from '../lib/format'
+import type { PlannedRoute, StartOutlook } from '../lib/plan'
 import type { Track } from '../lib/routing'
 import { DEMO_ROUTE_ID, newId, type StoredState } from '../state/store'
 import type { Route } from '../lib/types'
 
-/** Nejlepší den v týdnu pro danou trasu. */
-function bestOfWeek(week: DayOutlook[]) {
-  const withWindow = week.filter((d) => d.best)
-  if (withWindow.length === 0) return null
-  return withWindow.reduce((a, b) => (b.best!.score > a.best!.score ? b : a)).best
-}
+/** Kolik dní se vejde na kartu. */
+const DAYS_SHOWN = 3
 
 interface Props {
   state: StoredState
@@ -32,8 +28,8 @@ interface Props {
 
 export function TrasyScreen({ state, activeRoute, onPick, onNew, onImported, onEdit, onDelete, onSettings }: Props) {
   const planned: PlannedRoute[] = useMemo(
-    () => state.routes.map((r) => ({ ...r, paceScale: state.settings.paceScale, prefs: state.settings.prefs })),
-    [state.routes, state.settings.paceScale, state.settings.prefs],
+    () => state.routes.map((r) => ({ ...r, paceScale: state.settings.paceScale })),
+    [state.routes, state.settings.paceScale],
   )
   const outlooks = useAllOutlooks(planned)
   const [menuFor, setMenuFor] = useState<Route | null>(null)
@@ -98,7 +94,7 @@ export function TrasyScreen({ state, activeRoute, onPick, onNew, onImported, onE
     <Screen
       title="Trasy"
       actions={actions}
-      subtitle={state.routes.length > 0 ? `${plural(state.routes.length, 'trasa', 'trasy', 'tras')} · předpověď na 7 dní` : undefined}
+      subtitle={state.routes.length > 0 ? `${plural(state.routes.length, 'trasa', 'trasy', 'tras')} · počasí nahoře` : undefined}
     >
       {state.routes.length === 0 ? (
         <>
@@ -114,14 +110,14 @@ export function TrasyScreen({ state, activeRoute, onPick, onNew, onImported, onE
         <div className="page stack" style={{ gap: 12, marginTop: 18, paddingInline: 14 }}>
           {state.routes.map((route) => {
             const o = outlooks[route.id]
-            const best = o ? bestOfWeek(o.week) : null
+            const days = (o?.days ?? []).filter((d): d is Day => d.outlook !== null).slice(0, DAYS_SHOWN)
             return (
               <RouteCard
                 key={route.id}
                 route={route}
                 active={route.id === activeRoute?.id}
                 track={o?.track ?? null}
-                best={best}
+                days={days}
                 loading={!o && route.waypoints.length > 1}
                 onPick={() => onPick(route.id)}
                 onMenu={() => {
@@ -185,13 +181,16 @@ export function TrasyScreen({ state, activeRoute, onPick, onNew, onImported, onE
   )
 }
 
-const WORD = { jdi: 'jdi', zvaz: 'zvaž', nejdi: 'nejdi' } as const
+interface Day {
+  date: string
+  outlook: StartOutlook
+}
 
 function RouteCard({
   route,
   active,
   track,
-  best,
+  days,
   loading,
   onPick,
   onMenu,
@@ -199,14 +198,14 @@ function RouteCard({
   route: Route
   active: boolean
   track: Track | null
-  best: DayOutlook['best']
+  days: Day[]
   loading: boolean
   onPick: () => void
   onMenu: () => void
 }) {
   const oneWay = track ? (track.turnIndex !== undefined ? track.points.slice(0, track.turnIndex + 1) : track.points) : null
   const meta = track
-    ? [km(track.lengthKm), `↑ ${metres(track.ascentM)}`, ...(best ? [durationShort((best.endsAt.getTime() - best.start.getTime()) / 60000)] : [])]
+    ? [km(track.lengthKm), `↑ ${metres(track.ascentM)}`, ...(days[0] ? [durationShort((days[0].outlook.end.getTime() - days[0].outlook.start.getTime()) / 60000)] : [])]
     : null
 
   return (
@@ -238,32 +237,31 @@ function RouteCard({
           )}
         </span>
 
-        <span className="between" style={{ alignItems: 'flex-end', marginTop: 18 }}>
-          <span className="stack grow" style={{ gap: 3 }}>
-            {best ? (
-              <>
-                <span className="label" style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-2)' }}>
-                  Nejlépe tento týden
+        {days.length > 0 ? (
+          <span className="route-days">
+            {days.map(({ date, outlook }) => {
+              const d = parseDay(date)
+              const rel = daysFromToday(d)
+              const icon = weatherIcon(outlook.top.hour)
+              return (
+                <span key={date}>
+                  <small>{rel === 0 ? 'Dnes' : rel === 1 ? 'Zítra' : `${capital(weekday(d))} ${d.getDate()}.`}</small>
+                  <b>
+                    <Icon name={icon} size={19} stroke={2} color={weatherColor(icon)} />
+                    {deg(outlook.top.hour.temperature)}
+                  </b>
+                  <em data-hot={outlook.gust >= SEVERE.gust}>nárazy {Math.round(outlook.gust)}</em>
                 </span>
-                <span className="route-best">
-                  {capital(dayLabel(best.start))}, {clock(best.start)}
-                </span>
-              </>
-            ) : loading ? (
-              <span className="skel" style={{ height: 34, width: '62%' }} />
-            ) : (
-              <span className="label" style={{ color: 'var(--ink-2)' }}>
-                Tento týden nevychází
-              </span>
-            )}
+              )
+            })}
           </span>
-          {best && (
-            <span className="score-tile" data-tone={verdictOf(best.score)}>
-              <b>{best.score}</b>
-              <span>{WORD[verdictOf(best.score)]}</span>
-            </span>
-          )}
-        </span>
+        ) : loading ? (
+          <span className="skel" style={{ height: 52, width: '80%', marginTop: 18 }} />
+        ) : (
+          <span className="label" style={{ color: 'var(--ink-2)', marginTop: 18 }}>
+            Bez předpovědi
+          </span>
+        )}
       </button>
       <button className="icon-btn route-more" onClick={onMenu} aria-label={`Možnosti trasy ${route.name}`}>
         <Icon name="more" size={20} />

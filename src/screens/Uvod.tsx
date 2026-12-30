@@ -8,12 +8,12 @@ interface Props {
 
 const POINTS = [
   {
-    title: 'Verdikt pro celou trasu',
+    title: 'Mraky, vítr a srážky',
     text: 'Počasí v každém místě trati, v hodinu, kdy tam podle tvého tempa budeš.',
   },
   {
     title: 'Kdy vyrazit',
-    text: 'Projde každou hodinu startu na týden dopředu a najde nejlepší okno.',
+    text: 'Nárazy, teplota, srážky a mraky pro každou hodinu startu na týden dopředu.',
   },
   {
     title: 'Tvoje trasy',
@@ -53,18 +53,16 @@ export function UvodScreen({ onDemo, onOwn }: Props) {
             </text>
           </svg>
           <div className="sticker" aria-hidden="true">
-            <b>JDI</b>
+            <b>−3°</b>
             <span>
-              <span>ZÍTRA 15:00</span>
-              <span>
-                100<i>/100</i>
-              </span>
+              <span>NAHOŘE 12:45</span>
+              <span>NÁRAZY 46</span>
             </span>
           </div>
         </div>
 
         <h1 style={{ padding: '14px 24px 0', fontSize: 48, lineHeight: 1, fontWeight: 800, fontStretch: '70%', letterSpacing: '-0.015em', textWrap: 'balance' }}>
-          Počasí na túru, které řekne, jestli <span className="hilite">jít.</span>
+          Počasí po celé trase, hodinu po <span className="hilite">hodině.</span>
         </h1>
 
         <ol className="points">

@@ -1,10 +1,10 @@
 import { Icon, type IconName } from './Icon'
 
-export type Tab = 'trasy' | 'verdikt' | 'kdy' | 'slunce' | 'vybava'
+export type Tab = 'trasy' | 'pocasi' | 'kdy' | 'slunce' | 'vybava'
 
 const TABS: Array<{ id: Tab; label: string; icon: IconName }> = [
   { id: 'trasy', label: 'Trasy', icon: 'trasy' },
-  { id: 'verdikt', label: 'Verdikt', icon: 'verdikt' },
+  { id: 'pocasi', label: 'Počasí', icon: 'pocasi' },
   { id: 'kdy', label: 'Kdy jít', icon: 'kdy' },
   { id: 'slunce', label: 'Slunce', icon: 'slunce' },
   { id: 'vybava', label: 'Výbava', icon: 'vybava' },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchForecast, ridgeWindOf } from '../openMeteo'
-import { rainOf } from '../score'
+import { rainRiskOf } from '../conditions'
 import { fetchProminence } from '../terrain'
 import type { ForecastSite } from '../types'
 
@@ -98,12 +98,12 @@ describe('složení předpovědi', () => {
   it('sníh z jednoho modelu nesmaže déšť z druhého', async () => {
     // best_match: 1 mm deště. ALADIN: 1 mm jako sníh.
     stubApi({ around: 1600, aladin: { temperature_2m: 0, precipitation: 1, snowfall: 0.7, wind_gusts_10m: 50 } })
-    expect(rainOf(await hour())).toBe(1)
+    expect(rainRiskOf(await hour())).toBe(1)
     // ALADIN čeká víc srážek a všechno sníh: horší scénář je sníh, ne déšť.
     stubApi({ around: 1600, aladin: { temperature_2m: 0, precipitation: 3, snowfall: 2.1, wind_gusts_10m: 50 } })
     const h = await hour()
     expect(h.snowfallRisk).toBe(2.1)
-    expect(rainOf(h)).toBe(0)
+    expect(rainRiskOf(h)).toBe(0)
   })
 
   it('bez ALADINu platí jen první model', async () => {

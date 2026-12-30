@@ -179,7 +179,7 @@ interface TrackLike {
 
 /**
  * Kde se dělá pauza: u túry tam a zpět na obrátce, jinak na nejvyšším bodě.
- * Tam se obvykle svačí — a tam taky nejvíc fouká, takže pauza patří do skóre.
+ * Tam se obvykle svačí — a tam taky nejvíc fouká, takže pauza patří do počasí na trase.
  */
 export function breakIndexOf(track: TrackLike): number {
   if (track.turnIndex !== undefined) return track.turnIndex

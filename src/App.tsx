@@ -3,13 +3,13 @@ import { flushSync } from 'react-dom'
 import { TabBar, type Tab } from './components/TabBar'
 import { EditorScreen } from './screens/Editor'
 import { KdyJitScreen } from './screens/KdyJit'
+import { PocasiScreen } from './screens/Pocasi'
 import { SlunceScreen } from './screens/Slunce'
 import { TrasyScreen } from './screens/Trasy'
-import { VerdiktScreen } from './screens/Verdikt'
 import { VybavaScreen } from './screens/Vybava'
 import { UvodScreen } from './screens/Uvod'
 import { NastaveniScreen } from './screens/Nastaveni'
-import { assess, weekOutlook, type PlannedRoute } from './lib/plan'
+import { assess, daysAt, weekOutlook, type PlannedRoute } from './lib/plan'
 import { DEMO_ROUTE, load, newId, save, type StoredState } from './state/store'
 import { pruneBundles } from './state/persist'
 import { storeKeyOf } from './state/routeCache'
@@ -46,7 +46,7 @@ function navigate(update: () => void, direction: 'push' | 'pop' | 'none' = 'none
 
 export default function App() {
   const [state, setState] = useState<StoredState>(load)
-  const [tab, setTab] = useState<Tab>('verdikt')
+  const [tab, setTab] = useState<Tab>('pocasi')
   const [view, setView] = useState<View>('tabs')
   const [editing, setEditing] = useState<Route | null>(null)
 
@@ -64,8 +64,8 @@ export default function App() {
 
   const route = state.routes.find((r) => r.id === state.activeRouteId) ?? null
   const planned: PlannedRoute | null = useMemo(
-    () => (route ? { ...route, paceScale: state.settings.paceScale, prefs: state.settings.prefs } : null),
-    [route, state.settings.paceScale, state.settings.prefs],
+    () => (route ? { ...route, paceScale: state.settings.paceScale } : null),
+    [route, state.settings.paceScale],
   )
   const data = useRouteData(route)
 
@@ -81,6 +81,14 @@ export default function App() {
     if (!planned || !data.track || !data.forecast) return null
     return weekOutlook(planned, data.track, data.forecast)
   }, [planned, data.track, data.forecast])
+
+  // Každý den při stejném čase startu — pro výběr dne a tabulku dnů.
+  const startH = start.getHours()
+  const startM = start.getMinutes()
+  const days = useMemo(() => {
+    if (!planned || !data.track || !data.forecast) return null
+    return daysAt(planned, data.track, data.forecast, { h: startH, m: startM })
+  }, [planned, data.track, data.forecast, startH, startM])
 
   const setRoutes = useCallback(
     (fn: (routes: Route[]) => Route[], activeId?: string | null) =>
@@ -124,7 +132,7 @@ export default function App() {
 
   const pickRoute = (id: string) => {
     setState((s) => ({ ...s, activeRouteId: id }))
-    setTab('verdikt')
+    setTab('pocasi')
   }
 
   if (!state.seenIntro) {
@@ -138,7 +146,7 @@ export default function App() {
             routes: s.routes.some((r) => r.id === DEMO_ROUTE.id) ? s.routes : [DEMO_ROUTE, ...s.routes],
             activeRouteId: DEMO_ROUTE.id,
           }))
-          setTab('verdikt')
+          setTab('pocasi')
         }}
         onOwn={() => {
           setState((s) => ({ ...s, seenIntro: true }))
@@ -174,7 +182,7 @@ export default function App() {
             navigate(() => {
               saveRoute(r)
               setView('tabs')
-              setTab('verdikt')
+              setTab('pocasi')
             }, 'pop')
           }
           onDelete={
@@ -206,13 +214,13 @@ export default function App() {
           onSettings={() => navigate(() => setView('settings'), 'push')}
         />
       )}
-      {tab === 'verdikt' && (
-        <VerdiktScreen
+      {tab === 'pocasi' && (
+        <PocasiScreen
           route={route}
           routes={state.routes}
           data={data}
           assessment={assessment}
-          week={week}
+          days={days}
           start={start}
           onStartChange={setStart}
           onPickRoute={(id) => setState((s) => ({ ...s, activeRouteId: id }))}
@@ -225,10 +233,11 @@ export default function App() {
           route={route}
           data={data}
           week={week}
+          days={days}
           start={start}
           onPickStart={(d) => {
             setStart(d)
-            setTab('verdikt')
+            setTab('pocasi')
           }}
         />
       )}
@@ -236,8 +245,6 @@ export default function App() {
       {tab === 'vybava' && (
         <VybavaScreen
           route={route}
-          data={data}
-          assessment={assessment}
           state={state}
           onToggle={(name) =>
             setState((s) => {

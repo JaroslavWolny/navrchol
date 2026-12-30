@@ -1,5 +1,9 @@
 # NaVrchol — redesign (světlý režim)
 
+> **Od 30. 12. 2026 platí jen vzhled.** Verdikt, skóre, „Nejlepší start“, „Jistota“ a „Kvůli počasí“ appka
+> už nemá: ukazuje počasí a rozhodnutí nechává na člověku. Limetková znamená aktivní stav a tvoji cestu,
+> korálová hodnotu za nebezpečnou hranicí. Co je na obrazovkách teď, popisuje `README.md`.
+
 ## Zadání pro Claude Code
 
 Přestyluj existující appku NaVrchol podle mockupů ve složce `mockups/`.
