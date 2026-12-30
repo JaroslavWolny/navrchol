@@ -173,7 +173,7 @@ function SunDetail({
             <div className="between" style={{ alignItems: 'flex-end' }}>
               <div className="stack" style={{ gap: 8 }}>
                 <span className="label">Nejlepší {isRise ? 'východ' : 'západ'} v týdnu</span>
-                <span className="best-when" style={{ fontSize: 44 }}>
+                <span className="sky-when" style={{ fontSize: 44 }}>
                   {capital(dayLabel(hero.sky.at))}, {clock(hero.sky.at)}
                 </span>
               </div>
