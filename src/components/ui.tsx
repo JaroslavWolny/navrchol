@@ -146,22 +146,20 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   )
 }
 
-/** Segmentový přepínač. Čísla (minuty pauzy) jdou v monospace. */
+/** Segmentový přepínač. */
 export function Segmented<T extends string | number>({
   value,
   options,
   onChange,
   label,
-  mono = false,
 }: {
   value: T
   options: Array<{ id: T; label: ReactNode }>
   onChange: (v: T) => void
   label: string
-  mono?: boolean
 }) {
   return (
-    <div className={mono ? 'seg seg--mono' : 'seg'} role="group" aria-label={label}>
+    <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={String(o.id)} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>
           {o.label}

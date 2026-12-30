@@ -159,7 +159,7 @@ function SunDetail({
       refreshing={data.loading}
     >
       <div className="page" style={{ marginTop: 20 }}>
-        <section className="card" style={{ borderRadius: 'var(--r-hero)', overflow: 'hidden' }} aria-label={`Nejlepší ${isRise ? 'východ' : 'západ'}`}>
+        <section className="card" style={{ borderRadius: 'var(--r-card)', overflow: 'hidden' }} aria-label={`Nejlepší ${isRise ? 'východ' : 'západ'}`}>
           <div style={{ position: 'relative' }}>
             <SkyVisual layers={hero.sky.layers} rise={isRise} />
             <span className="sky-chip">
@@ -173,7 +173,7 @@ function SunDetail({
             <div className="between" style={{ alignItems: 'flex-end' }}>
               <div className="stack" style={{ gap: 8 }}>
                 <span className="label">Nejlepší {isRise ? 'východ' : 'západ'} v týdnu</span>
-                <span className="sky-when" style={{ fontSize: 44 }}>
+                <span className="sky-when" style={{ fontSize: 'var(--t-2xl)' }}>
                   {capital(dayLabel(hero.sky.at))}, {clock(hero.sky.at)}
                 </span>
               </div>
@@ -181,8 +181,8 @@ function SunDetail({
                 <span className="sky-score" style={{ background: skyBg(hero.sky.score) }}>
                   {hero.sky.score}
                 </span>
-                <span className="label" style={{ fontSize: 10.5, color: 'var(--ink-2)' }}>
-                  {hero.sky.label}
+                <span className="label" style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
+                  {capital(hero.sky.label)}
                 </span>
               </div>
             </div>
@@ -223,7 +223,7 @@ function SunDetail({
           </svg>
           <span>
             Za terénem {isRise ? 'vyleze' : 'zapadne'} v <b>{clock(terrainEvent.at)}</b>, o {Math.abs(terrainEvent.delayMin)} min{' '}
-            {terrainEvent.delayMin > 0 ? 'později' : 'dřív'} než podle tabulek.
+            {terrainEvent.delayMin > 0 === isRise ? 'později' : 'dřív'} než podle tabulek.
             {terrainEvent.blocker && terrainEvent.delayMin > 0
               ? ` Drží ho hřeben ${metres(terrainEvent.blocker.elevation)} ve vzdálenosti ${num(terrainEvent.blocker.distanceKm, 1)} km.`
               : ' Z\u00a0vrcholu vidíš za obzor.'}
@@ -231,7 +231,7 @@ function SunDetail({
         </div>
       ) : null}
 
-      <Section title="Světlo" aside={<span className="aside">{dayLabel(hero.sky.at)}</span>}>
+      <Section title="Světlo" aside={<span className="aside">{capital(dayLabel(hero.sky.at))}</span>}>
         <div className="card" style={{ margin: '0 var(--g)', padding: '18px 16px 6px' }}>
           <LightBar light={light} />
           <div className="stack" style={{ marginTop: 10 }}>
@@ -258,7 +258,7 @@ function SunDetail({
       {fogDay && (
         <Section
           title="Moře mlhy"
-          aside={<span className="aside">{dayLabel(parseDay(fogDay.date))} ráno</span>}
+          aside={<span className="aside">{capital(dayLabel(parseDay(fogDay.date)))} ráno</span>}
           footer={`${fogDay.sea.reason} Počítáno k východu slunce v ${clock(fogDay.at)}, přes den se inverze obvykle rozpustí.`}
         >
           <div className="card" style={{ margin: '0 var(--g)', overflow: 'hidden' }}>
@@ -282,14 +282,14 @@ function SunDetail({
 
       <Section title="Podle dnů">
         <div className="card" style={{ margin: '0 var(--g)', padding: '6px 16px 4px' }}>
-          <div className="sun-row label" style={{ minHeight: 34, fontSize: 10, borderTop: 0 }}>
+          <div className="sun-row label" style={{ minHeight: 34, fontSize: 'var(--t-xs)', borderTop: 0 }}>
             <span />
             <span>Východ</span>
             <span>Západ</span>
           </div>
           {week.map((d) => (
             <div className="sun-row" key={d.date}>
-              <span style={{ fontSize: 15, fontWeight: d.date === hero.day.date ? 700 : 500 }}>{capital(dayLabel(parseDay(d.date)))}</span>
+              <span style={{ fontSize: 'var(--t-m)', fontWeight: d.date === hero.day.date ? 700 : 500 }}>{capital(dayLabel(parseDay(d.date)))}</span>
               <SkyBadge at={d.sunrise.at} score={d.sunrise.score} />
               <SkyBadge at={d.sunset.at} score={d.sunset.score} />
             </div>
@@ -302,13 +302,13 @@ function SunDetail({
           <div className="night-row">
             <MoonGlyph fraction={moon.fraction} waxing={/dorůst|první/.test(moon.label)} />
             <span className="grow stack" style={{ gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{capital(moon.label)}</span>
-              <span className="mono" style={{ fontSize: 11.5, color: 'var(--on-ink-2)' }}>
+              <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>{capital(moon.label)}</span>
+              <span style={{ fontSize: 'var(--t-xs)', color: 'var(--on-ink-2)' }}>
                 {moon.rise ? `vychází ${clock(moon.rise)}` : 'ten den nevychází'}
                 {moon.set ? ` · zapadá ${clock(moon.set)}` : ''}
               </span>
             </span>
-            <span className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
+            <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>
               {moon.brightness} %
             </span>
           </div>
@@ -319,8 +319,8 @@ function SunDetail({
               <circle cx="5.5" cy="18" r="0.8" fill="var(--go)" />
             </svg>
             <span className="grow stack" style={{ gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Astronomická tma</span>
-              <span style={{ fontSize: 12.5, color: 'var(--on-ink-2)' }}>
+              <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>Astronomická tma</span>
+              <span style={{ fontSize: 'var(--t-s)', color: 'var(--on-ink-2)' }}>
                 {vlna(
                   moon.brightness > 60
                     ? 'Měsíc přesvítí hvězdy. Na Mléčnou dráhu si počkej na nov.'
@@ -330,7 +330,7 @@ function SunDetail({
                 )}
               </span>
             </span>
-            <span className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
+            <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>
               {light.night ? `${clock(light.night.from)}–${clock(light.night.to)}` : 'nenastane'}
             </span>
           </div>
@@ -343,7 +343,7 @@ function SunDetail({
             <span className="tile-label">
               {isRise ? 'Východ' : 'Západ'} na {compassPoint(azimuth)}
             </span>
-            <span className="tile-value" style={{ fontSize: 44 }}>
+            <span className="tile-value" style={{ fontSize: 'var(--t-2xl)' }}>
               {azimuth}°
             </span>
             <span className="tile-text">
@@ -353,7 +353,7 @@ function SunDetail({
           {zakal && (
             <div className="card tile">
               <span className="tile-label">Dohlednost</span>
-              <span className="tile-value" style={{ fontSize: 44 }}>
+              <span className="tile-value" style={{ fontSize: 'var(--t-2xl)' }}>
                 {zakal.rangeKm}
                 <small>km</small>
               </span>
@@ -373,10 +373,10 @@ function Row({ title, sub, value }: { title: ReactNode; sub?: string; value: Rea
   return (
     <div className="kv-row">
       <span className="grow stack" style={{ gap: 2 }}>
-        <span style={{ fontSize: 15, fontWeight: 600 }}>{title}</span>
+        <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>{title}</span>
         {sub && <span className="cell-sub">{sub}</span>}
       </span>
-      <span className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
+      <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>
         {value}
       </span>
     </div>
@@ -388,10 +388,10 @@ function LightRow({ color, label, window }: { color: string; label: string; wind
   return (
     <div className="kv-row" style={{ minHeight: 52, borderTop: '1px solid var(--line)', borderBottom: 0 }}>
       <i style={{ width: 12, height: 12, borderRadius: 4, background: color, flexShrink: 0 }} />
-      <span className="grow" style={{ fontSize: 15, fontWeight: 600 }}>
+      <span className="grow" style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>
         {label} <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}>· {window ? `${minutes} min` : 'ten den nenastane'}</span>
       </span>
-      <span className="mono" style={{ fontSize: 14, fontWeight: 600 }}>
+      <span style={{ fontSize: 'var(--t-s)', fontWeight: 600 }}>
         {window ? `${clock(window.from)}–${clock(window.to)}` : '—'}
       </span>
     </div>
@@ -402,13 +402,13 @@ function LayerRow({ name, note, pct, ideal = false }: { name: string; note: stri
   return (
     <div className="layer-row">
       <div className="between" style={{ alignItems: 'baseline' }}>
-        <span style={{ fontSize: 15, fontWeight: 600 }}>
+        <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>
           {name}{' '}
-          <span className="mono faint" style={{ fontSize: 11, fontWeight: 400 }}>
+          <span className="faint" style={{ fontSize: 'var(--t-xs)', fontWeight: 400 }}>
             {note}
           </span>
         </span>
-        <span className="mono" style={{ fontSize: 14, fontWeight: 600 }}>
+        <span style={{ fontSize: 'var(--t-s)', fontWeight: 600 }}>
           {pct} %
         </span>
       </div>
@@ -423,10 +423,10 @@ function LayerRow({ name, note, pct, ideal = false }: { name: string; note: stri
 function SkyBadge({ at, score }: { at: Date; score: number }) {
   return (
     <span className="row" style={{ gap: 8 }}>
-      <span className="mono" style={{ fontSize: 13, color: 'var(--ink-2)', width: 40 }}>
+      <span style={{ fontSize: 'var(--t-s)', color: 'var(--ink-2)', width: 40 }}>
         {clock(at)}
       </span>
-      <span className="badge" style={{ background: skyBg(score), fontSize: 14, fontStretch: '78%' }}>
+      <span className="badge" style={{ background: skyBg(score), fontSize: 'var(--t-s)', fontStretch: 'var(--w-tight)' }}>
         {score}
       </span>
     </span>
@@ -470,7 +470,7 @@ function LightBar({ light }: { light: ReturnType<typeof dayLight> }) {
         {band(light.goldenMorning, 'var(--warn)', 'zr')}
         {band(light.goldenEvening, 'var(--warn)', 'zv')}
       </div>
-      <div className="between mono faint" style={{ marginTop: 6, fontSize: 10 }}>
+      <div className="between faint" style={{ marginTop: 6, fontSize: 'var(--t-xs)' }}>
         <span>0</span>
         <span>6</span>
         <span>12</span>
@@ -498,12 +498,12 @@ function FogSection({ topM, summitM, name }: { topM: number; summitM: number; na
       />
       <rect x="0" y={fogY} width="358" height={104 - fogY} fill="rgba(247,248,245,0.62)" />
       <line x1="0" y1={fogY} x2="358" y2={fogY} stroke="var(--ink)" strokeWidth="1.25" strokeDasharray="4 4" />
-      <text x="14" y={Math.max(12, fogY - 6)} fontFamily="var(--mono)" fontSize="10" fill="var(--ink)">
-        HLADINA MLHY {metres(topM).toUpperCase()}
+      <text x="14" y={Math.max(12, fogY - 6)} className="map-text" fill="var(--ink)">
+        Hladina mlhy {metres(topM)}
       </text>
       <path d={`M168 ${peakY - 7}l8 13h-16z`} fill="var(--ink)" />
-      <text x="184" y={peakY + 4} fontFamily="var(--mono)" fontSize="10" fill="var(--ink)">
-        {name.toUpperCase()} {Math.round(summitM)}
+      <text x="184" y={peakY + 4} className="map-text" fill="var(--ink)">
+        {name} {metres(summitM)}
       </text>
     </svg>
   )
@@ -553,7 +553,7 @@ function SkyVisual({ layers, rise }: { layers: SkyScore['layers']; rise: boolean
   return (
     <svg width="100%" height="176" viewBox="0 0 358 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ display: 'block' }}>
       {BANDS.map(([y, h, c]) => (
-        <rect key={y} x="0" y={y} width="358" height={h} fill={c} />
+        <rect key={y} x="0" y={y} width="358" height={h + 1} fill={c} />
       ))}
       <circle cx="196" cy="88" r="15" fill="#fff0c7" />
       {deck(layers.high, 14, 5, '#ffe9cf', [40, 150, 270, 95, 210, 320])}

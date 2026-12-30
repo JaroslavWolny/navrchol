@@ -100,18 +100,15 @@ export function NastaveniScreen({ state, onBack, onSettings, onShowIntro }: Prop
 
       <Section title="Jak NaVrchol počítá">
         <div className="list">
-          {HOW.map((h, i) => (
+          {HOW.map((h) => (
             <details key={h.title} className="cell how">
               <summary>
-                <span className="label" style={{ width: 22 }}>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
                 <span className="cell-title grow" style={{ fontWeight: 600 }}>
                   {h.title}
                 </span>
                 <Icon name="plus" size={18} stroke={2} color="var(--ink-3)" className="how-plus" />
               </summary>
-              <p className="t-sub muted" style={{ padding: '0 0 10px 36px', textWrap: 'pretty' }}>
+              <p className="t-sub muted" style={{ padding: '0 0 14px', textWrap: 'pretty' }}>
                 {h.text}
               </p>
             </details>
@@ -125,8 +122,8 @@ export function NastaveniScreen({ state, onBack, onSettings, onShowIntro }: Prop
             <Icon name="share" size={20} stroke={1.9} />
           </span>
           <span className="stack" style={{ gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 650 }}>Přidej si NaVrchol na plochu</span>
-            <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--on-ink-2)' }}>
+            <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>Přidej si NaVrchol na plochu</span>
+            <span style={{ fontSize: 'var(--t-s)', lineHeight: 1.4, color: 'var(--on-ink-2)' }}>
               Na iPhonu Sdílet → Přidat na plochu. Pak běží na celou obrazovku a funguje i offline.
             </span>
           </span>
@@ -169,7 +166,7 @@ export function NastaveniScreen({ state, onBack, onSettings, onShowIntro }: Prop
 
       <div className="stack" style={{ alignItems: 'center', gap: 10, marginTop: 40 }}>
         <Logo size={30} />
-        <span className="label" style={{ fontSize: 10.5, letterSpacing: '0.08em' }}>
+        <span className="label" style={{ fontSize: 'var(--t-xs)' }}>
           NaVrchol · bez účtu
         </span>
       </div>
@@ -213,13 +210,13 @@ function Calibration({ state, onSettings }: { state: StoredState; onSettings: (s
   return (
     <>
       <div className="cell">
-        <span className="grow" style={{ fontSize: 15 }}>Trasa</span>
+        <span className="grow" style={{ fontSize: 'var(--t-m)' }}>Trasa</span>
         <label className="row" style={{ gap: 4, maxWidth: '62%' }}>
           <select
             value={routeId}
             onChange={(e) => setRouteId(e.target.value)}
             aria-label="Trasa"
-            style={{ appearance: 'none', border: 'none', background: 'none', color: 'var(--ink)', fontSize: 15, fontWeight: 650, textAlign: 'right', minWidth: 0, maxWidth: '100%' }}
+            style={{ appearance: 'none', border: 'none', background: 'none', color: 'var(--ink)', fontSize: 'var(--t-m)', fontWeight: 600, textAlign: 'right', minWidth: 0, maxWidth: '100%' }}
           >
             {routes.map((r) => (
               <option key={r.id} value={r.id}>
@@ -231,11 +228,11 @@ function Calibration({ state, onSettings }: { state: StoredState; onSettings: (s
         </label>
       </div>
       <div className="cell">
-        <span className="grow" style={{ fontSize: 15 }}>Odhad appky</span>
+        <span className="grow" style={{ fontSize: 'var(--t-m)' }}>Odhad appky</span>
         <span className="cell-value">{predicted ? duration(predicted) : 'otevři trasu'}</span>
       </div>
       <div className="cell" style={{ gap: 8, minHeight: 64 }}>
-        <span className="grow" style={{ fontSize: 15 }}>Šel jsem ji za</span>
+        <span className="grow" style={{ fontSize: 'var(--t-m)' }}>Šel jsem ji za</span>
         <label className="unit-field" style={{ width: 74 }}>
           <input
             inputMode="numeric"

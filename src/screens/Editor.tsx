@@ -271,9 +271,9 @@ export function EditorScreen({ route: initial, paceScale, isNew, onSave, onCance
                           waypoints: r.waypoints.map((x) => (x.id === w.id ? { ...x, name: e.target.value } : x)),
                         }))
                       }
-                      style={{ border: 'none', background: 'none', padding: 0, outline: 'none', minWidth: 0, fontSize: 15, fontWeight: 600 }}
+                      style={{ border: 'none', background: 'none', padding: 0, outline: 'none', minWidth: 0, fontSize: 'var(--t-m)', fontWeight: 600 }}
                     />
-                    <span className="mono faint nowrap" style={{ fontSize: 11 }}>
+                    <span className="faint nowrap" style={{ fontSize: 'var(--t-xs)' }}>
                       {w.elevation ? metres(w.elevation) : '…'}
                       {role ? ` · ${role}` : ''}
                     </span>
@@ -374,10 +374,9 @@ export function EditorScreen({ route: initial, paceScale, isNew, onSave, onCance
                 <Icon name="pause" size={20} stroke={1.9} />
               </span>
               <span className="cell-title grow">Pauza nahoře</span>
-              <span className="mono t-foot muted">{route.breakMin ? `${route.breakMin} min` : 'bez pauzy'}</span>
+              <span className="t-foot muted">{route.breakMin ? `${route.breakMin} min` : 'bez pauzy'}</span>
             </div>
             <Segmented
-              mono
               label="Pauza nahoře v minutách"
               value={route.breakMin ?? 0}
               options={BREAKS.map((b) => ({ id: b, label: String(b) }))}
@@ -390,7 +389,7 @@ export function EditorScreen({ route: initial, paceScale, isNew, onSave, onCance
                 <Icon name="walk" size={20} stroke={1.9} />
               </span>
               <span className="cell-title grow">Tempo</span>
-              <span className="mono t-foot muted">
+              <span className="t-foot muted">
                 po rovině {num(flatSpeed(route.pace, paceScale), 1)}&nbsp;km/h
               </span>
             </div>

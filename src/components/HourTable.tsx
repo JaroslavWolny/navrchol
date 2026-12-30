@@ -14,12 +14,12 @@ export function HourTable({ samples }: { samples: Sample[] }) {
   return (
     <div className="card hours">
       <div className="hour-row hour-hd" aria-hidden="true">
-        <span>čas</span>
+        <span>Čas</span>
         <span />
         <span>°C</span>
-        <span>nárazy</span>
-        <span>srážky</span>
-        <span>dohled</span>
+        <span>Nárazy</span>
+        <span>Srážky</span>
+        <span>Dohled</span>
       </div>
       {samples.map((s, i) => {
         const h = s.hour

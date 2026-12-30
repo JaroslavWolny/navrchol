@@ -38,8 +38,8 @@ export class ErrorBoundary extends Component<Props, State> {
           <p>Něco se pokazilo při vykreslování. Tvoje trasy jsou v pořádku, jsou uložené v telefonu.</p>
           <code
             style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
+              fontFamily: 'ui-monospace, Menlo, monospace',
+              fontSize: 'var(--t-xs)',
               color: 'var(--ink-2)',
               background: 'var(--fill-2)',
               padding: '8px 10px',

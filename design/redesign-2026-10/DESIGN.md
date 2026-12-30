@@ -83,6 +83,11 @@ Monochromní „alpský“ UI (kamenně šedá + skoro černá) a jediná výraz
 
 Stíny téměř nepoužívat. Výjimky: spodní lišta `0 18px 40px -18px rgba(14,18,16,.55)`, plovoucí mapová tlačítka `0 6px 16px -8px rgba(14,18,16,.4)`.
 
+> **Od 30. 12. 2026 platí jiná typografie než v tabulce níž.** Jen Archivo, bez Geist Mono
+> a bez popisků verzálkami. Velikosti 12 / 14 / 16 / 20 / 28 / 40 / 56 px (`--t-xs` až `--t-3xl`),
+> tloušťky 400 / 500 / 600 / 800, šířky 72 / 86 / 100 %. Rádiusy 24 / 18 / 14 / 10 px, drobnosti 8 px.
+> Číslované popisky 01–09 zmizely, pořadí nic neznamenalo. Rozhoduje `src/styles.css`.
+
 ## Typografie
 
 ```html

@@ -193,9 +193,10 @@ inkoust a jediná výrazná barva, limetková. Barva se objeví jen tam, kde nes
 limetková je aktivní stav a tvoje cesta, korálová a červená hodnota za nebezpečnou
 hranicí, modrá srážky a nula. Barva nikdy nestojí sama, vždy je u ní číslo nebo slovo.
 
-**Úzká tučná čísla, data v monospace.** Archivo s proměnnou šířkou (titulky, velká
-čísla) a Geist Mono (časy, jednotky, popisky verzálkami). Písma jsou v balíčku
-(`@fontsource-variable`), ne z Google Fonts: appka musí jet bez signálu a nemá
+**Jedno písmo, sedm velikostí.** Archivo s proměnnou šířkou: úzké tučné na titulky a velká
+čísla, běžné na zbytek. Velikosti 12, 14, 16, 20, 28, 40 a 56 px jsou v `styles.css` jako
+`--t-*`, jiné se nepoužívají. Číslice jsou stejně široké, popisky malými písmeny, aby
+jednotky zůstaly správně (m, ne M). Písmo je v balíčku (`@fontsource-variable`), ne z Google Fonts: appka musí jet bez signálu a nemá
 komu hlásit, kdo si ji otevřel.
 
 **Vlastní je to, co ukazuje data.** Čtyři velká čísla pro nejvyšší místo v hodinu, kdy
@@ -219,7 +220,7 @@ v IndexedDB, takže bez signálu appka ukáže plán a řekne, jak je starý.
 
 ## Stack
 
-Vite + React + TypeScript, Leaflet nad OpenTopoMap, Vitest, písma Archivo a Geist Mono z `@fontsource-variable`. Trasy jde naklikat, najít podle jména, nebo nahrát jako GPX (Mapy.cz, Komoot, hodinky). **Žádný backend** —
+Vite + React + TypeScript, Leaflet nad OpenTopoMap, Vitest, písmo Archivo z `@fontsource-variable`. Trasy jde naklikat, najít podle jména, nebo nahrát jako GPX (Mapy.cz, Komoot, hodinky). **Žádný backend** —
 Open-Meteo i BRouter mají CORS a nechtějí klíč, takže se volají rovnou z prohlížeče.
 
 ## Vývoj

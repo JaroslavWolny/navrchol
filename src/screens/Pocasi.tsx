@@ -226,7 +226,7 @@ export function PocasiScreen(props: Props) {
               Nahoře · {metres(top.elevation)}
             </span>
             <span>
-              {dayLabel(top.at)} {atClock(top.at)}
+              {capital(dayLabel(top.at))} {atClock(top.at)}
             </span>
           </div>
           <Now top={top} covered={(coverAt(aloft[hourIndex(aloft, top.at)], top.elevation) ?? 0) >= IN_CLOUD_COVER} />
@@ -247,11 +247,11 @@ export function PocasiScreen(props: Props) {
                 }}
               />
             </label>
-            <span className="t-foot" style={{ textAlign: 'right', lineHeight: 1.3 }}>
+            <span className="t-foot" style={{ textAlign: 'right', textWrap: 'balance' }}>
               <b>návrat {clock(a.end)}</b>
               <br />
               {duration(a.plan.minutes)}
-              {a.plan.breakMin > 0 && `, z toho pauza ${a.plan.breakMin} min`}
+              {a.plan.breakMin > 0 && `, pauza\u00a0${a.plan.breakMin}\u00a0min`}
             </span>
           </div>
         </section>
@@ -289,7 +289,7 @@ export function PocasiScreen(props: Props) {
       </Section>
 
       {a.storm && (
-        <Section title="Bouřky" aside={<span className="aside">od {clock(a.storm.from)}</span>}>
+        <Section title="Bouřky" aside={<span className="aside">Od {clock(a.storm.from)}</span>}>
           <div className="list">
             <Cell
               icon="flag"
@@ -313,7 +313,7 @@ export function PocasiScreen(props: Props) {
         </Section>
       )}
 
-      <Section title="Hodinu po hodině" aside={<span className="aside">ťukni na řádek</span>} footer={sourcesOf(a, data)}>
+      <Section title="Hodinu po hodině" aside={<span className="aside">Ťukni na řádek</span>} footer={sourcesOf(a, data)}>
         <HourTable samples={samples} />
       </Section>
 
@@ -477,7 +477,7 @@ function WeatherCharts({
   const text = a.top ? describe(a, aloft, ground) : []
 
   return (
-    <Section title="Meteogram" aside={<span className="aside">{view === 'den' ? `${clock(a.start)}–${clock(a.end)}` : 'vrchol'}</span>}>
+    <Section title="Meteogram" aside={<span className="aside">{view === 'den' ? `${clock(a.start)}–${clock(a.end)}` : 'Vrchol'}</span>}>
       <div className="card card-pad" style={{ margin: '0 var(--g)' }}>
         <Segmented<ChartView>
           label="Meteogram"

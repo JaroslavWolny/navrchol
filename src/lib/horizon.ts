@@ -137,7 +137,7 @@ function interpolate(points: HorizonPoint[], azimuth: number): number {
 export interface TerrainEvent {
   /** Kdy slunce vyleze nad terén (nebo za něj spadne). */
   at: Date
-  /** O kolik minut později než nad rovným obzorem. */
+  /** O kolik minut terén ubere světla: východ později, západ dřív. Záporné = z výšky je slunce vidět déle. */
   delayMin: number
   /** Co ho drží — vzdálenost a výška nejvyšší překážky v tom směru. */
   blocker: HorizonPoint | null

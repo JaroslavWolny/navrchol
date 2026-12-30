@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Icon, weatherColor, weatherIcon } from './Icon'
 import { ceilingOf, cloudImage, tempColor } from './chart'
-import { clock, dayShort, deg, num, temp } from '../lib/format'
+import { capital, clock, dayShort, deg, num, temp } from '../lib/format'
 import { coverAt } from '../lib/clouds'
 import type { DayInfo, HourPoint } from '../lib/types'
 
@@ -17,11 +17,11 @@ const CLOUD_TOP = 134
 const CLOUD_BOTTOM = 284
 const RAIN_TOP = 308
 const RAIN_BOTTOM = 338
-const WIND_TOP = 366
-const WIND_BOTTOM = 422
-const ARROW_Y = 436
-const TIME_Y = 456
-const HEIGHT = 460
+const WIND_TOP = 378
+const WIND_BOTTOM = 434
+const ARROW_Y = 448
+const TIME_Y = 468
+const HEIGHT = 472
 
 /** Pod desetinu milimetru to není déšť, jen šum kvantilu. */
 const WET = 0.1
@@ -144,7 +144,7 @@ export function Meteogram({
     <div>
       <div className="readout" aria-live="polite">
         <b>
-          {dayShort(new Date(s.time))} {clock(new Date(s.time))} · vrchol
+          {capital(dayShort(new Date(s.time)))} {clock(new Date(s.time))} · vrchol
         </b>
         <span>
           {temp(s.temperature)}, vítr {Math.round(s.windSpeed)}, nárazy {Math.round(s.windGusts)} km/h, srážky {num(s.precipitation, 1)} mm/h
@@ -284,7 +284,7 @@ export function Meteogram({
                   <rect x={i * PX + 0.5} y={RAIN_BOTTOM - ry(h.precipitationRisk)} width={PX - 1} height={ry(h.precipitationRisk)} fill="#b9c8f3" />
                   <rect x={i * PX + 0.5} y={RAIN_BOTTOM - ry(h.precipitation)} width={PX - 1} height={ry(h.precipitation)} fill="var(--rain)" />
                   {snow && i % 3 === 1 && (
-                    <text x={x(i)} y={RAIN_BOTTOM + 9} textAnchor="middle" style={{ fill: 'var(--rain)', fontSize: 11, fontWeight: 700 }}>
+                    <text x={x(i)} y={RAIN_BOTTOM + 9} textAnchor="middle" style={{ fill: 'var(--rain)', fontSize: 'var(--t-xs)', fontWeight: 600 }}>
                       *
                     </text>
                   )}
@@ -330,7 +330,7 @@ export function Meteogram({
                 <text x={i * PX + 4} y={RAIN_TOP - 6} className="axis">
                   srážky, mm/h
                 </text>
-                <text x={i * PX + 4} y={WIND_TOP - 6} className="axis">
+                <text x={i * PX + 4} y={WIND_TOP - 15} className="axis">
                   vítr, km/h
                 </text>
               </g>

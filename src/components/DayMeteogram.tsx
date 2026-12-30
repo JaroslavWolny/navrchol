@@ -153,7 +153,7 @@ export function DayMeteogram({ assessment, track, aloft }: { assessment: Assessm
               <g transform={`translate(${cx - 9} 0)`}>
                 <Icon name={icon} size={18} stroke={2} color={weatherColor(icon)} />
               </g>
-              <text x={cx} y={TEMP_Y} textAnchor="middle" className="big" style={{ fontSize: 16 }}>
+              <text x={cx} y={TEMP_Y} textAnchor="middle" className="big" style={{ fontSize: 'var(--t-m)' }}>
                 {deg(s.hour.temperature)}
               </text>
               <text x={cx} y={TIME_Y} textAnchor="middle" className="val">
@@ -164,7 +164,7 @@ export function DayMeteogram({ assessment, track, aloft }: { assessment: Assessm
         })}
 
         {/* Mraky nad stropem grafu v jednom proužku. */}
-        <text x={AXIS - 5} y={HIGH_Y + HIGH_H - 1} textAnchor="end" className="axis" style={{ fontSize: 9 }}>
+        <text x={AXIS - 5} y={HIGH_Y + HIGH_H - 1} textAnchor="end" className="axis" style={{ fontSize: 'var(--t-xs)' }}>
           výš
         </text>
         {inView.map((h) => {
@@ -279,7 +279,7 @@ export function DayMeteogram({ assessment, track, aloft }: { assessment: Assessm
               <rect x={a + 1} y={RAIN_BOTTOM - ry(risk)} width={w} height={ry(risk)} rx="2" fill="#b9c8f3" />
               <rect x={a + 1} y={RAIN_BOTTOM - ry(s.hour.precipitation)} width={w} height={ry(s.hour.precipitation)} rx="2" fill="var(--rain)" />
               {snow && w > 8 && (
-                <text x={a + 1 + w / 2} y={RAIN_BOTTOM + 11} textAnchor="middle" style={{ fill: 'var(--rain)', fontSize: 11, fontWeight: 700 }}>
+                <text x={a + 1 + w / 2} y={RAIN_BOTTOM + 11} textAnchor="middle" style={{ fill: 'var(--rain)', fontSize: 'var(--t-xs)', fontWeight: 600 }}>
                   *
                 </text>
               )}

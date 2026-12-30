@@ -122,7 +122,7 @@ export function RadarMap({ track, center }: Props) {
             aria-label="Čas radarového snímku"
             style={{ flexGrow: 1, accentColor: 'var(--ink)' }}
           />
-          <span className="mono t-foot faint" style={{ width: 40, textAlign: 'right' }}>
+          <span className="t-foot faint" style={{ width: 40, textAlign: 'right' }}>
             {frame ? clock(frame.at) : ''}
           </span>
         </div>

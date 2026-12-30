@@ -40,17 +40,17 @@ export function KdyJitScreen({ route, data, week, days, start, onPickStart }: Pr
     <>
       <Section
         title="Den po dni"
-        aside={<span className="aside">start {clock(start)}</span>}
+        aside={<span className="aside">Start {clock(start)}</span>}
         footer="Teplota a mraky nahoře, až tam budeš. Nárazy nejsilnější a srážky součet za celou túru. Vzdálenější dny jsou méně jisté."
       >
         <div className="card hours">
           <div className="day-row hour-hd" aria-hidden="true">
-            <span>den</span>
+            <span>Den</span>
             <span />
             <span>°C</span>
-            <span>nárazy</span>
-            <span>srážky</span>
-            <span>mraky</span>
+            <span>Nárazy</span>
+            <span>Srážky</span>
+            <span>Mraky</span>
           </div>
           {days.map((d) => (
             <DayRow key={d.date} date={d.date} outlook={d.outlook} onPick={onPickStart} />

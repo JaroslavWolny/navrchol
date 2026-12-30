@@ -4,7 +4,8 @@
    Kamenně šedá plocha, skoro černý inkoust a jediná výrazná barva, limetková.
    Barva se objeví jen tam, kde nese význam: limetková je aktivní stav a tvoje
    cesta, korálová jev za nebezpečnou hranicí, modrá srážky a nula. Na limetkové a žluté je vždy tmavý
-   text. Velká úzká tučná čísla z Archiva, data v monospace Geist Mono.
+   text. Jedno písmo, Archivo: úzké tučné na titulky a velká čísla, běžné na zbytek.
+   Číslice jsou všude stejně široké, popisky nejsou verzálkami.
    Návrh: design/redesign-2026-10. Zatím jen světlý režim.
    ========================================================================== */
 
@@ -12,7 +13,17 @@
   color-scheme: light;
 
   --font: 'Archivo Variable', Archivo, system-ui, -apple-system, sans-serif;
-  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Písmo: sedm velikostí, čtyři tloušťky (400, 500, 600, 800), tři šířky. */
+  --t-xs: 12px;   /* osy grafů, jednotky, spodní lišta */
+  --t-s: 14px;    /* popisky a doprovodný text */
+  --t-m: 16px;    /* řádky, tlačítka, čtení */
+  --t-l: 20px;    /* střední čísla, malé titulky */
+  --t-xl: 28px;   /* nadpisy sekcí a karet */
+  --t-2xl: 40px;  /* název trasy, čísla v dlaždicích */
+  --t-3xl: 56px;  /* titulek obrazovky a čtyři hlavní čísla */
+  --w-tight: 72%; /* titulky a velká čísla */
+  --w-snug: 86%;  /* čísla v tabulkách a grafech */
 
   /* plochy */
   --bg: #e9ebe6;
@@ -55,9 +66,7 @@
   --danger-icon: #b3261e;
 
   /* rádiusy */
-  --r-hero: 30px;
   --r-card: 24px;
-  --r-tile: 22px;
   --r-btn: 18px;
   --r-icon: 14px;
   --r-chip: 10px;
@@ -81,7 +90,11 @@
   --terrain: var(--sunk);
   --terrain-line: var(--ink-2);
   --sun-soft: var(--sun-tint);
-  --font-mono: var(--mono);
+}
+
+/* Nejmenší telefony (320 px): celá stupnice o krok menší, ať se vejdou tabulky. */
+@media (max-width: 350px) {
+  :root { --t-xs: 11px; --t-s: 13px; --t-m: 14px; --t-l: 18px; --t-xl: 26px; --t-2xl: 34px; --t-3xl: 48px; --g: 12px; }
 }
 
 /*
@@ -110,8 +123,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: var(--t-m);
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -147,7 +161,6 @@ a { color: var(--ink); text-decoration: none; }
 svg { flex-shrink: 0; }
 
 .num { font-variant-numeric: tabular-nums; }
-.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -158,32 +171,34 @@ svg { flex-shrink: 0; }
 /* Úzké tučné Archivo na titulky a velká čísla. */
 .display {
   font-weight: 800;
-  font-stretch: 70%;
-  letter-spacing: -0.015em;
+  font-stretch: var(--w-tight);
   line-height: 0.9;
 }
 
-.t-large { font-size: 54px; line-height: 0.9; font-weight: 800; font-stretch: 70%; letter-spacing: -0.015em; }
-.t-title { font-size: 26px; line-height: 1; font-weight: 800; font-stretch: 72%; letter-spacing: -0.01em; }
-.t-headline { font-size: 17px; line-height: 1.3; font-weight: 650; }
-.t-body { font-size: 16px; line-height: 1.4; }
-.t-callout { font-size: 15px; line-height: 1.4; }
-.t-sub { font-size: 14px; line-height: 1.38; }
-.t-foot { font-size: 13px; line-height: 1.36; }
-.t-cap { font-size: 12.5px; line-height: 1.35; }
-.t-mini { font-size: 11px; line-height: 1.25; font-weight: 500; }
+.t-large { font-size: var(--t-3xl); line-height: 0.9; font-weight: 800; font-stretch: var(--w-tight); }
+.t-title { font-size: var(--t-xl); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); }
+.t-headline { font-size: var(--t-m); line-height: 1.3; font-weight: 600; }
+.t-body { font-size: var(--t-m); line-height: 1.4; }
+.t-callout { font-size: var(--t-m); line-height: 1.4; }
+.t-sub { font-size: var(--t-s); line-height: 1.38; }
+.t-foot { font-size: var(--t-s); line-height: 1.36; }
+.t-cap { font-size: var(--t-s); line-height: 1.35; }
+.t-mini { font-size: var(--t-xs); line-height: 1.25; font-weight: 500; }
 
-/* Popisek verzálkami v monospace: „ZÍTRA", „NEJSLABŠÍ 15:00". */
+/* Tichý popisek: „Zítra", „Start 7:30". */
 .label {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
+  font-size: var(--t-s);
+  font-weight: 500;
   line-height: 1.3;
-  text-transform: uppercase;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
+
+/* Úzké tučné písmo má úzkou mezeru, slova by splývala. */
+.display, .t-large, .t-title, .hd-route, .section-hd h2, .sheet-hd .t-headline, .empty .t-headline, .route-name, .sky-when { word-spacing: 0.05em; }
+
+/* Popisky v kresbách. */
+.map-text { font-size: var(--t-xs); font-weight: 500; font-stretch: var(--w-snug); }
 
 /* ---------- rám ---------- */
 /*
@@ -246,7 +261,7 @@ svg { flex-shrink: 0; }
   margin: -6px 0 0 -12px;
   padding: 0 10px 0 4px;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--t-m);
   font-weight: 500;
 }
 .hd-back:active { opacity: 0.5; }
@@ -263,11 +278,10 @@ svg { flex-shrink: 0; }
   gap: 6px;
   margin-top: 8px;
   text-align: left;
-  font-size: 38px;
+  font-size: var(--t-2xl);
   line-height: 1;
   font-weight: 800;
-  font-stretch: 70%;
-  letter-spacing: -0.015em;
+  font-stretch: var(--w-tight);
 }
 .hd-route svg { margin-top: 6px; }
 
@@ -289,8 +303,8 @@ svg { flex-shrink: 0; }
 .bar-title {
   grid-column: 2;
   max-width: 56vw;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--t-m);
+  font-weight: 600;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -308,7 +322,7 @@ svg { flex-shrink: 0; }
   min-height: 44px;
   padding: 0 10px;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--t-m);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -318,11 +332,11 @@ svg { flex-shrink: 0; }
 .bar-btn--strong {
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 13px;
+  border-radius: var(--r-icon);
   background: var(--ink);
   color: var(--go);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--t-m);
+  font-weight: 600;
 }
 .bar-btn--strong[disabled] { background: var(--sunk); color: var(--ink-4); }
 
@@ -343,7 +357,7 @@ svg { flex-shrink: 0; }
 .icon-btn--card { background: var(--surface); }
 .icon-btn--ink { background: var(--ink); color: var(--on-ink); }
 .icon-btn--ink:active { opacity: 0.8; }
-.icon-btn--filled { width: 36px; height: 36px; margin: 4px; border-radius: 12px; background: var(--sunk); }
+.icon-btn--filled { width: 36px; height: 36px; margin: 4px; border-radius: var(--r-icon); background: var(--sunk); }
 
 .btn {
   display: inline-flex;
@@ -356,8 +370,8 @@ svg { flex-shrink: 0; }
   border-radius: var(--r-btn);
   background: var(--ink);
   color: var(--on-ink);
-  font-size: 16px;
-  font-weight: 650;
+  font-size: var(--t-m);
+  font-weight: 600;
   transition: opacity 120ms ease, transform 120ms ease;
 }
 .btn:active { opacity: 0.85; transform: scale(0.985); }
@@ -372,18 +386,18 @@ svg { flex-shrink: 0; }
   min-height: 44px;
   padding: 0 14px;
   border-radius: var(--r-icon);
-  font-size: 14px;
+  font-size: var(--t-s);
   font-weight: 600;
 }
 /* Primární tlačítko se šipkou v limetkovém čtverci. */
-.btn--arrow { justify-content: space-between; padding: 0 9px 0 22px; min-height: 58px; font-size: 17px; }
+.btn--arrow { justify-content: space-between; padding: 0 9px 0 22px; min-height: 58px; font-size: var(--t-m); }
 .btn-arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-icon);
   background: var(--go);
   color: var(--ink);
 }
@@ -412,24 +426,20 @@ svg { flex-shrink: 0; }
   padding: 0 calc(var(--g) + 6px) 12px;
 }
 
-.section-hd h2 { font-size: 30px; line-height: 1; font-weight: 800; font-stretch: 70%; letter-spacing: -0.01em; }
+.section-hd h2 { font-size: var(--t-xl); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); }
 .section-hd .aside {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
   color: var(--ink-3);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 .section-hd button.aside {
   padding: 10px 0 10px 12px;
   margin: -10px 0;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--t-s);
   font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -438,7 +448,7 @@ svg { flex-shrink: 0; }
 .section-ft {
   padding: 10px calc(var(--g) + 6px) 0;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--t-s);
   line-height: 1.45;
   text-wrap: pretty;
 }
@@ -476,12 +486,11 @@ svg { flex-shrink: 0; }
 .cell--tap:active { background: var(--sunk); }
 
 .cell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cell-title { font-size: 15px; font-weight: 650; }
-.cell-sub { color: var(--ink-3); font-size: 12.5px; line-height: 1.35; }
+.cell-title { font-size: var(--t-m); font-weight: 600; }
+.cell-sub { color: var(--ink-3); font-size: var(--t-s); line-height: 1.35; }
 .cell-value {
   flex-shrink: 0;
-  font-family: var(--mono);
-  font-size: 15px;
+  font-size: var(--t-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -497,7 +506,7 @@ svg { flex-shrink: 0; }
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--r-icon);
   background: var(--tone-soft, var(--sunk));
   color: var(--tone, var(--ink-2));
 }
@@ -520,13 +529,12 @@ svg { flex-shrink: 0; }
   padding: 0 6px;
   border-radius: var(--r-chip);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-m);
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.seg--mono button { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
 .seg button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
 
 .switch {
@@ -560,7 +568,7 @@ svg { flex-shrink: 0; }
   min-height: 52px;
   padding: 0 16px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);
   font-size: 16px;
@@ -569,7 +577,7 @@ svg { flex-shrink: 0; }
 .field::placeholder { color: var(--ink-3); }
 .field:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 /* Na kartě je políčko zapuštěné. */
-.list .field, .card .field { background: var(--sunk); min-height: 44px; border-radius: 12px; }
+.list .field, .card .field { background: var(--sunk); min-height: 44px; border-radius: var(--r-icon); }
 
 .search {
   position: relative;
@@ -598,14 +606,15 @@ svg { flex-shrink: 0; }
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-icon);
   background: var(--sunk);
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 16px;
+  font-size: var(--t-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: opacity 120ms ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .pill:active { opacity: 0.7; }
 /* Start na kartě počasí: černé s limetkovým textem. */
@@ -616,8 +625,8 @@ svg { flex-shrink: 0; }
   background: var(--ink);
   color: var(--go);
   font-family: var(--font);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--t-m);
+  font-weight: 600;
 }
 
 .tag {
@@ -628,10 +637,7 @@ svg { flex-shrink: 0; }
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--line-2);
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-xs);
   white-space: nowrap;
 }
 
@@ -660,7 +666,7 @@ svg { flex-shrink: 0; }
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 6px;
-  border-radius: 24px;
+  border-radius: var(--r-card);
   background: var(--ink);
   box-shadow: 0 18px 40px -18px rgba(14, 18, 16, 0.55);
 }
@@ -671,14 +677,14 @@ svg { flex-shrink: 0; }
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-radius: 18px;
+  border-radius: var(--r-btn);
   color: var(--on-ink-2);
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 500;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-.tabbar button[aria-current='page'] { background: var(--go); color: var(--ink); font-weight: 650; }
+.tabbar button[aria-current='page'] { background: var(--go); color: var(--ink); font-weight: 600; }
 .tabbar button:active svg { transform: scale(0.92); }
 .tabbar svg { transition: transform 120ms ease; }
 
@@ -698,58 +704,53 @@ svg { flex-shrink: 0; }
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 66px;
+  height: 72px;
   min-width: 0;
-  border-radius: 16px;
+  border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);
   transition: background-color 150ms ease, transform 120ms ease;
 }
 .day:active { transform: scale(0.96); }
 .day-name {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.8;
+  font-size: var(--t-xs);
+  opacity: 0.75;
   white-space: nowrap;
+  font-weight: 500;
 }
-.day-num { font-size: 21px; line-height: 1; font-weight: 750; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.day-num { font-size: var(--t-l); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); font-variant-numeric: tabular-nums; }
 .day[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 
 /* ---------- počasí nahoře ---------- */
 
-.now { display: flex; flex-direction: column; padding: 18px 20px; border-radius: var(--r-hero); background: var(--surface); }
+.now { display: flex; flex-direction: column; padding: 18px 20px; border-radius: var(--r-card); background: var(--surface); }
 .now-meta {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 500;
 }
 .now-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
 .fact { display: flex; flex-direction: column; min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .fact:nth-child(odd) { padding-right: 14px; border-right: 1px solid var(--line); }
 .fact:nth-child(even) { padding-left: 18px; }
-.fact-label { display: flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
+.fact-label { display: flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: var(--t-s); font-weight: 500; }
 .fact-value {
   display: flex;
   align-items: baseline;
   gap: 5px;
   margin: 10px 0 9px;
-  font-size: 58px;
+  font-size: var(--t-3xl);
   line-height: 0.82;
-  font-weight: 850;
-  font-stretch: 66%;
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  font-stretch: var(--w-tight);
   font-variant-numeric: tabular-nums;
 }
-.fact-value small { font-family: var(--mono); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
-.fact > b { font-size: 14.5px; font-weight: 650; }
-.fact-note { color: var(--ink-3); font-size: 13px; }
+.fact-value small { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
+.fact > b { font-size: var(--t-m); font-weight: 600; }
+.fact-note { color: var(--ink-3); font-size: var(--t-s); }
 .now-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; }
 
 /* Hodnota za hranicí, od které je to na horách nebezpečné. */
@@ -765,27 +766,25 @@ svg { flex-shrink: 0; }
 .hour-row, .day-row { display: grid; align-items: center; column-gap: 6px; }
 .hour-row { grid-template-columns: 43px 20px 30px minmax(0, 1.25fr) minmax(0, 1.2fr) 56px; }
 .day-row { grid-template-columns: 48px 22px minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.15fr) minmax(0, 1.05fr); padding: 11px 14px; }
-.hour-row b, .day-row b { font-size: 16px; line-height: 1.2; font-weight: 700; font-stretch: 88%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hour-row b, .day-row b { font-size: var(--t-m); line-height: 1.2; font-weight: 600; font-stretch: var(--w-snug); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hour-row > :last-child { text-align: right; }
-.hour-row small, .day-row small { color: var(--ink-3); font-family: var(--mono); font-size: 10.5px; font-weight: 400; font-stretch: 100%; }
+.hour-row small, .day-row small { color: var(--ink-3); font-size: var(--t-xs); font-weight: 400; font-stretch: var(--w-snug); }
 .hour-row small { margin-left: 4px; }
 .day-row small { display: block; margin-top: 2px; }
 .hour-row small[data-hot='true'], .day-row small[data-hot='true'] { color: var(--danger-icon); }
-.hour-time { font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hour-time { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hour-hd {
   padding: 13px 14px 9px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: var(--t-xs);
+  font-weight: 500;
 }
-.hour-place { display: block; padding-left: 49px; margin-top: 3px; color: var(--ink-2); font-size: 12.5px; }
+.hour-place { display: block; padding-left: 49px; margin-top: 3px; color: var(--ink-2); font-size: var(--t-s); font-stretch: var(--w-snug); }
 .hour-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; margin: 0; padding: 0 14px 12px; }
-.hour-more > div { display: flex; justify-content: space-between; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line-2); font-size: 12px; white-space: nowrap; }
+.hour-more > div { display: flex; justify-content: space-between; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line-2); font-size: var(--t-xs); white-space: nowrap; }
 .hour-more dt { color: var(--ink-2); }
-.hour-more dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hour-more dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- dlaždice ---------- */
 
@@ -798,40 +797,37 @@ svg { flex-shrink: 0; }
   min-width: 0;
   min-height: 132px;
   padding: 16px;
-  border-radius: var(--r-tile);
+  border-radius: var(--r-card);
 }
 .tile-label {
   display: flex;
   align-items: center;
   gap: 6px;
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
 }
 .tile-value {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  font-size: 46px;
+  font-size: var(--t-2xl);
   line-height: 0.9;
   font-weight: 800;
-  font-stretch: 68%;
+  font-stretch: var(--w-tight);
   font-variant-numeric: tabular-nums;
 }
-.tile-value small { font-family: var(--mono); font-size: 14px; font-weight: 400; color: var(--ink-2); }
-.tile-note { color: var(--ink-3); font-size: 12.5px; line-height: 1.3; }
-.tile-text { color: #2a302c; font-size: 13px; line-height: 1.35; }
+.tile-value small { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
+.tile-note { color: var(--ink-3); font-size: var(--t-s); line-height: 1.3; }
+.tile-text { color: #2a302c; font-size: var(--t-s); line-height: 1.35; }
 
 /* ---------- upozornění ---------- */
 
 .issue { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; position: relative; }
 .issue + .issue::before,
 .issue + .cell::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--line); }
-.issue-title { font-size: 15px; font-weight: 650; }
-.issue-when { margin-top: 5px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; }
-.issue-meta { margin-top: 2px; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; text-wrap: pretty; }
+.issue-title { font-size: var(--t-m); font-weight: 600; }
+.issue-when { margin-top: 5px; font-size: var(--t-s); font-weight: 500; }
+.issue-meta { margin-top: 2px; color: var(--ink-3); font-size: var(--t-s); line-height: 1.35; text-wrap: pretty; }
 
 .banner {
   display: flex;
@@ -839,10 +835,10 @@ svg { flex-shrink: 0; }
   gap: 12px;
   margin: 0 var(--g);
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-btn);
   background: var(--tone-soft, var(--sunk));
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: var(--t-s);
   line-height: 1.4;
 }
 .banner svg { flex: none; margin-top: 1px; color: var(--tone, var(--ink-2)); }
@@ -854,26 +850,26 @@ svg { flex-shrink: 0; }
 /* ---------- grafy ---------- */
 
 .chart { display: block; width: 100%; overflow: visible; }
-.chart text { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.chart .axis { fill: var(--ink-3); font-size: 10px; }
-.chart .val { fill: var(--ink); font-size: 11px; font-weight: 600; }
-.chart .val-2 { fill: var(--ink); font-size: 10.5px; font-weight: 600; }
-.chart .big { font-family: var(--font); fill: var(--ink); font-size: 20px; font-weight: 700; }
+.chart text { font-variant-numeric: tabular-nums; }
+.chart .axis { fill: var(--ink-3); font-size: var(--t-xs); font-stretch: var(--w-snug); }
+.chart .val { fill: var(--ink); font-size: var(--t-xs); font-weight: 600; font-stretch: var(--w-snug); }
+.chart .val-2 { fill: var(--ink); font-size: var(--t-xs); font-weight: 600; font-stretch: var(--w-snug); }
+.chart .big { font-family: var(--font); fill: var(--ink); font-size: var(--t-l); font-weight: 600; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 /* Světlý lem, aby se popisek četl i přes mraky a čáry. */
 .chart .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 
 /* Hodnoty vybrané hodiny nad grafem. Pevná výška, ať graf při tažení neskáče. */
 .readout { display: flex; flex-direction: column; gap: 2px; min-height: 56px; margin-bottom: 10px; }
-.readout b { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.readout span { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.readout b { font-size: var(--t-s); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.readout span { color: var(--ink-2); font-size: var(--t-s); line-height: 1.35; }
 
 /* Meteogram slovy. */
 .words { margin: 14px 0 0; border-top: 1px solid var(--line); }
 .words > div { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .words > div:last-child { border-bottom: 0; padding-bottom: 0; }
-.words dt { font-size: 13.5px; font-weight: 650; }
-.words dd { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.42; text-wrap: pretty; }
+.words dt { font-size: var(--t-s); font-weight: 600; }
+.words dd { margin: 0; color: var(--ink-2); font-size: var(--t-s); line-height: 1.42; text-wrap: pretty; }
 
 .legend {
   display: flex;
@@ -883,7 +879,7 @@ svg { flex-shrink: 0; }
   padding-top: 12px;
   border-top: 1px solid var(--line);
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--t-s);
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--tone-fill, var(--line-2)); }
@@ -906,8 +902,8 @@ svg { flex-shrink: 0; }
 .meteo-scroll::-webkit-scrollbar { display: none; }
 .meteo-scroll .chart { width: auto; }
 .model { position: absolute; left: 0; right: 4px; display: flex; flex-direction: column; justify-content: center; border-radius: 8px; }
-.model b { font-size: 12.5px; line-height: 1.15; font-weight: 650; }
-.model span { color: var(--ink-3); font-family: var(--mono); font-size: 9.5px; white-space: nowrap; }
+.model b { font-size: var(--t-s); line-height: 1.15; font-weight: 600; }
+.model span { color: var(--ink-3); font-size: var(--t-xs); white-space: nowrap; font-stretch: var(--w-snug); }
 .model[aria-pressed='true'] b { color: var(--rain); }
 
 /* Mapa startů: dny × hodiny. */
@@ -916,27 +912,25 @@ svg { flex-shrink: 0; }
   position: relative;
   height: 34px;
   min-width: 0;
-  border-radius: 9px;
+  border-radius: var(--r-chip);
   background: var(--sunk);
-  font-size: 12.5px;
-  font-weight: 650;
-  font-stretch: 80%;
+  font-size: var(--t-s);
+  font-weight: 600;
+  font-stretch: var(--w-tight);
   font-variant-numeric: tabular-nums;
   text-align: center;
   transition: transform 100ms ease;
 }
+@media (max-width: 350px) { .heat-cell { font-size: var(--t-xs); } }
 .heat-cell[data-empty='true'] { background: none; }
 .heat-cell:active { transform: scale(0.9); }
 /* Čárka pod číslem = návrat po západu slunce. */
 .heat-cell[data-dark='true']::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: currentColor; }
 .heat-cell[data-picked='true'] { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3.5px var(--ink); }
-.heat-hd { color: var(--ink-3); font-family: var(--mono); font-size: 10px; text-align: center; font-variant-numeric: tabular-nums; }
+.heat-hd { color: var(--ink-3); font-size: var(--t-xs); text-align: center; font-variant-numeric: tabular-nums; }
 .heat-day {
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: var(--t-xs);
   white-space: nowrap;
 }
 
@@ -948,8 +942,7 @@ svg { flex-shrink: 0; }
 .leaflet-control-attribution {
   background: color-mix(in oklab, var(--surface) 82%, transparent) !important;
   color: var(--ink-3) !important;
-  font-family: var(--mono) !important;
-  font-size: 8.5px !important;
+  font-size: 10px !important;
   border-top-left-radius: 6px;
 }
 .leaflet-control-attribution a { color: var(--ink-2) !important; }
@@ -967,7 +960,7 @@ svg { flex-shrink: 0; }
   background: var(--surface) !important;
   color: var(--ink) !important;
   border-color: var(--line) !important;
-  font-size: 22px !important;
+  font-size: var(--t-l) !important;
   font-weight: 400 !important;
 }
 
@@ -993,13 +986,10 @@ svg { flex-shrink: 0; }
   top: 12px;
   transform: translateX(-50%);
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-chip);
   background: var(--ink);
   color: var(--on-ink);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1015,12 +1005,11 @@ svg { flex-shrink: 0; }
   background: var(--ink);
   box-shadow: 0 0 0 3px var(--map);
   color: var(--on-ink);
-  font-size: 13px;
+  font-size: var(--t-s);
   font-weight: 600;
-  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.pin--end { border-radius: 10px; background: var(--go); color: var(--ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--map); }
+.pin--end { border-radius: var(--r-chip); background: var(--go); color: var(--ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--map); }
 .pin--mid { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px var(--map); }
 .pin--small { width: 14px; height: 14px; box-shadow: 0 0 0 2.5px var(--map); }
 .pin--top {
@@ -1053,14 +1042,14 @@ svg { flex-shrink: 0; }
   margin: 0 auto;
   max-width: 440px;
   padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
-  border-radius: 28px 28px 0 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
   background: var(--bg);
   animation: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 .sheet-grab { width: 40px; height: 5px; margin: 10px auto 4px; border-radius: 3px; background: #c4cac2; }
 .sheet-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 12px 22px; }
-.sheet-hd .t-headline { font-size: 22px; line-height: 1; font-weight: 800; font-stretch: 72%; }
+.sheet-hd .t-headline { font-size: var(--t-l); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); }
 .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
 
 @keyframes fade-in { from { opacity: 0; } }
@@ -1083,12 +1072,12 @@ svg { flex-shrink: 0; }
   width: 64px;
   height: 64px;
   margin-bottom: 8px;
-  border-radius: 20px;
+  border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink-2);
 }
-.empty .t-headline { font-size: 26px; line-height: 1; font-weight: 800; font-stretch: 72%; }
-.empty p { color: var(--ink-3); font-size: 15px; max-width: 290px; text-wrap: pretty; }
+.empty .t-headline { font-size: var(--t-xl); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); }
+.empty p { color: var(--ink-3); font-size: var(--t-m); max-width: 290px; text-wrap: pretty; }
 .empty .btn { width: auto; margin-top: 14px; }
 
 @keyframes shimmer { 0% { opacity: 0.55; } 50% { opacity: 1; } 100% { opacity: 0.55; } }
@@ -1107,10 +1096,7 @@ svg { flex-shrink: 0; }
   gap: 8px;
   overflow: hidden;
   color: var(--ink-3);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
 }
 .pull svg { transition: transform 160ms ease; }
 .pull[data-armed='true'] { color: var(--ink); }
@@ -1137,13 +1123,13 @@ svg { flex-shrink: 0; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-btn);
   background: var(--ink);
   color: var(--on-ink);
 }
 .kv { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.kv span { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-ink-2); }
-.kv b { font-size: 21px; line-height: 1.05; font-weight: 750; font-stretch: 76%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv span { font-size: var(--t-xs); color: var(--on-ink-2); font-weight: 500; }
+.kv b { font-size: var(--t-l); line-height: 1.05; font-weight: 800; font-stretch: var(--w-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kv--hi span, .kv--hi b { color: var(--go); }
 
 .progress { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
@@ -1182,15 +1168,12 @@ svg { flex-shrink: 0; }
 .footer-note {
   padding: 22px calc(var(--g) + 6px) 8px;
   color: var(--ink-3);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-size: var(--t-s);
   line-height: 1.5;
   text-align: center;
-  text-transform: uppercase;
   text-wrap: balance;
 }
-.footer-note--plain { font-family: var(--font); font-size: 12.5px; letter-spacing: 0; text-transform: none; line-height: 1.45; }
+.footer-note--plain { font-family: var(--font); font-size: var(--t-s); line-height: 1.45; }
 
 /* Náhled obrázků přechodu mezi obrazovkami (View Transitions API). */
 ::view-transition-old(root),
@@ -1215,7 +1198,7 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
 .route-card {
   position: relative;
   min-height: 184px;
-  border-radius: 26px;
+  border-radius: var(--r-card);
   overflow: hidden;
   background: var(--surface);
 }
@@ -1241,31 +1224,27 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
 }
 .route-hit:active { opacity: 0.85; }
 .route-more { position: absolute; top: 10px; right: 8px; color: var(--ink-2); }
-.route-name { font-size: 26px; line-height: 1; font-weight: 800; font-stretch: 72%; overflow-wrap: anywhere; }
+.route-name { font-size: var(--t-xl); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); overflow-wrap: anywhere; }
 .route-meta {
   display: flex;
   gap: 12px;
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-s);
   font-variant-numeric: tabular-nums;
 }
 .route-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
 .route-days > span { display: flex; flex-direction: column; gap: 3px; }
-.route-days small { color: var(--ink-2); font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
-.route-days b { display: flex; align-items: center; gap: 6px; font-size: 24px; line-height: 1; font-weight: 800; font-stretch: 72%; font-variant-numeric: tabular-nums; }
-.route-days em { font-size: 12.5px; font-style: normal; font-variant-numeric: tabular-nums; }
+.route-days small { color: var(--ink-2); font-size: var(--t-xs); }
+.route-days b { display: flex; align-items: center; gap: 6px; font-size: var(--t-l); line-height: 1; font-weight: 800; font-stretch: var(--w-tight); font-variant-numeric: tabular-nums; }
+.route-days em { font-size: var(--t-s); font-style: normal; font-variant-numeric: tabular-nums; }
 .route-active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--ink-2);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
 }
-.route-active i { width: 8px; height: 8px; border-radius: 99px; background: var(--go); box-shadow: 0 0 0 2px var(--ink); }
+.route-active i { width: 8px; height: 8px; border-radius: 999px; background: var(--go); box-shadow: 0 0 0 2px var(--ink); }
 
 /* ---------- úvod ---------- */
 
@@ -1278,22 +1257,21 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   align-items: center;
   gap: 14px;
   padding: 10px 16px 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-icon);
   background: var(--go);
   color: var(--ink);
   transform: rotate(-6deg);
   box-shadow: 0 1px 0 rgba(14, 18, 16, 0.1), 0 14px 28px -12px rgba(14, 18, 16, 0.55);
 }
-.sticker b { font-size: 40px; line-height: 0.9; font-weight: 900; font-stretch: 68%; letter-spacing: -0.01em; }
-.sticker > span { display: flex; flex-direction: column; gap: 3px; font-family: var(--mono); }
-.sticker > span > span:first-child { font-size: 10px; letter-spacing: 0.06em; }
-.sticker > span > span:last-child { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sticker b { font-size: var(--t-2xl); line-height: 0.9; font-weight: 800; font-stretch: var(--w-tight); }
+.sticker > span { display: flex; flex-direction: column; gap: 3px; }
+.sticker > span > span:first-child { font-size: var(--t-xs); }
+.sticker > span > span:last-child { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .hilite { padding: 0 6px; border-radius: 8px; background: var(--go); color: var(--ink); }
 
 .points { list-style: none; margin: 22px 24px 0; padding: 0; border-top: 1px solid var(--line); }
-.points li { display: grid; grid-template-columns: 34px 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); }
-.points li > .label { padding-top: 3px; }
+.points li { display: grid; grid-template-columns: 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); }
 
 /* ---------- slunce ---------- */
 
@@ -1309,17 +1287,17 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   border-radius: 8px;
   background: var(--tone-fill, var(--sunk));
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-m);
   font-weight: 800;
-  font-stretch: 75%;
+  font-stretch: var(--w-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .badge[data-tone='nejdi'] { background: var(--stop-soft); }
 .badge[data-tone='none'] { background: var(--sunk); }
-.badge--md { min-width: 46px; height: 32px; border-radius: var(--r-chip); font-size: 17px; }
+.badge--md { min-width: 46px; height: 32px; border-radius: var(--r-chip); font-size: var(--t-m); }
 
-.sky-when { font-size: 46px; line-height: 0.9; font-weight: 800; font-stretch: 68%; letter-spacing: -0.01em; }
+.sky-when { font-size: var(--t-2xl); line-height: 0.9; font-weight: 800; font-stretch: var(--w-tight); }
 
 .sky-chip {
   position: absolute;
@@ -1333,20 +1311,18 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   border-radius: 8px;
   background: rgba(14, 18, 16, 0.55);
   color: #fff0c7;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--t-xs);
 }
 .sky-score {
   display: flex;
   align-items: center;
   height: 52px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: var(--r-btn);
   color: var(--ink);
-  font-size: 36px;
+  font-size: var(--t-2xl);
   font-weight: 800;
-  font-stretch: 70%;
+  font-stretch: var(--w-tight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1356,16 +1332,16 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-btn);
   background: var(--ink);
   color: var(--on-ink);
 }
 .plan-strip > div { display: flex; flex-direction: column; gap: 3px; }
-.plan-strip span { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-ink-2); }
-.plan-strip b { font-size: 22px; font-weight: 750; font-stretch: 78%; font-variant-numeric: tabular-nums; }
-.plan-strip p { grid-column: 1 / -1; color: var(--on-ink-2); font-size: 12.5px; }
+.plan-strip span { font-size: var(--t-xs); color: var(--on-ink-2); }
+.plan-strip b { font-size: var(--t-l); font-weight: 800; font-stretch: var(--w-tight); font-variant-numeric: tabular-nums; }
+.plan-strip p { grid-column: 1 / -1; color: var(--on-ink-2); font-size: var(--t-s); }
 
-/* Řádek s hodnotou vpravo v monospace. */
+/* Řádek s hodnotou vpravo. */
 .kv-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
 .kv-row:last-child { border-bottom: 0; }
 
@@ -1374,13 +1350,10 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   align-items: center;
   height: 28px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--r-chip);
   background: var(--sunk);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--t-s);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .layer-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -1398,7 +1371,12 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   border-top: 1px solid var(--line);
 }
 
-.night-row { display: flex; align-items: center; gap: 14px; min-height: 66px; }
+@media (max-width: 350px) {
+  .sun-row { grid-template-columns: 1fr 98px 98px; }
+  .seg button { padding: 0; }
+}
+
+.night-row { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 12px 0; }
 .night-row + .night-row { border-top: 1px solid #2a312d; }
 
 /* ---------- editor trasy ---------- */
@@ -1409,13 +1387,13 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   z-index: 1;
   margin-top: -26px;
   padding-top: 10px;
-  border-radius: 28px 28px 0 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
   background: var(--bg);
 }
 .editor .section { margin-top: 30px; }
 .editor .section-hd { padding-bottom: 10px; }
-.editor .section-hd h2 { font-size: 22px; font-stretch: 72%; }
-.editor .list { border-radius: 20px; }
+.editor .section-hd h2 { font-size: var(--t-l); font-stretch: var(--w-tight); }
+.editor .list { border-radius: var(--r-btn); }
 /* Ikony v plánu jsou holé, bez čtverce. */
 .editor .cell-icon { width: 20px; height: 20px; border-radius: 0; background: none; color: var(--ink-2); }
 .editor .kv-dark { margin-top: 12px; }
@@ -1427,22 +1405,21 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--on-ink);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--t-xs);
   font-weight: 600;
 }
-.wp-badge[data-kind='end'] { border-radius: 9px; background: var(--go); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.wp-badge[data-kind='end'] { border-radius: var(--r-chip); background: var(--go); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .wp-badge[data-kind='mid'] { background: var(--sunk); color: var(--ink); }
 
 /* ---------- nastavení ---------- */
 
 .settings .section { margin-top: 36px; }
-.settings .section-hd h2 { font-size: 26px; }
-.settings .list { border-radius: var(--r-tile); }
-.settings .cell-value { font-size: 12.5px; color: var(--ink-2); }
+.settings .section-hd h2 { font-size: var(--t-xl); }
+.settings .list { border-radius: var(--r-card); }
+.settings .cell-value { font-size: var(--t-s); color: var(--ink-2); }
 
 /* Rozbalovací řádek „Jak NaVrchol počítá": číslo, název, plus, který se otočí na křížek. */
 .how { display: block; padding-top: 0; padding-bottom: 0; }
@@ -1457,7 +1434,7 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   gap: 14px;
   margin: 36px var(--g) 0;
   padding: 18px;
-  border-radius: var(--r-tile);
+  border-radius: var(--r-card);
   background: var(--ink);
   color: var(--on-ink);
 }
@@ -1468,7 +1445,7 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 13px;
+  border-radius: var(--r-icon);
   background: var(--go);
   color: var(--ink);
 }
@@ -1480,7 +1457,7 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   gap: 4px;
   height: 44px;
   padding: 0 10px 0 12px;
-  border-radius: 12px;
+  border-radius: var(--r-icon);
   background: var(--sunk);
 }
 .unit-field input {
@@ -1490,11 +1467,10 @@ html[data-nav='pop']::view-transition-old(root) { animation-name: pop-out; }
   background: transparent;
   outline: none;
   color: var(--ink);
-  font-family: var(--mono);
   font-weight: 600;
   text-align: right;
 }
-.unit-field span { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.unit-field span { font-size: var(--t-xs); color: var(--ink-3); }
 .unit-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 /* Řádky bez ikony (zdroje dat, verze) jsou popisky, ne nadpisy. */
 .settings .cell:not(:has(.cell-icon)) .cell-title { font-weight: 400; }

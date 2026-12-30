@@ -33,7 +33,7 @@ export function UvodScreen({ onDemo, onOwn }: Props) {
         <div className="between" style={{ padding: '14px 24px 0' }}>
           <div className="row" style={{ gap: 10 }}>
             <Logo />
-            <span style={{ fontSize: 21, fontWeight: 800, fontStretch: '78%', letterSpacing: '-0.01em' }}>NaVrchol</span>
+            <span style={{ fontSize: 'var(--t-l)', fontWeight: 800, fontStretch: 'var(--w-tight)' }}>NaVrchol</span>
           </div>
           <span className="label">Počasí na túru</span>
         </div>
@@ -45,37 +45,36 @@ export function UvodScreen({ onDemo, onOwn }: Props) {
             <path d={ROUTE} fill="none" stroke="var(--bg)" strokeWidth="7" strokeLinecap="round" />
             <path d={ROUTE} fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0.1 6" />
             <path d="M268 84 279 102 257 102Z" fill="var(--ink)" stroke="var(--bg)" strokeWidth="2" strokeLinejoin="round" />
-            <text x="286" y="88" fontFamily="var(--mono)" fontSize="10" letterSpacing="0.6" fill="var(--ink)">
-              ČERVENÁ HORA
+            <text x="286" y="88" className="map-text" fill="var(--ink)">
+              Červená hora
             </text>
-            <text x="286" y="101" fontFamily="var(--mono)" fontSize="10" letterSpacing="0.6" fill="var(--ink-3)">
-              1 333 M N. M.
+            <text x="286" y="101" className="map-text" fill="var(--ink-3)">
+              1 333 m n. m.
             </text>
           </svg>
           <div className="sticker" aria-hidden="true">
             <b>−3°</b>
             <span>
-              <span>NAHOŘE 12:45</span>
-              <span>NÁRAZY 46</span>
+              <span>Nahoře 12:45</span>
+              <span>nárazy 46</span>
             </span>
           </div>
         </div>
 
-        <h1 style={{ padding: '14px 24px 0', fontSize: 48, lineHeight: 1, fontWeight: 800, fontStretch: '70%', letterSpacing: '-0.015em', textWrap: 'balance' }}>
+        <h1 style={{ padding: '14px 24px 0', fontSize: 'var(--t-2xl)', lineHeight: 1, fontWeight: 800, fontStretch: 'var(--w-tight)', textWrap: 'balance' }}>
           Počasí po celé trase, hodinu po <span className="hilite">hodině.</span>
         </h1>
 
-        <ol className="points">
-          {POINTS.map((p, i) => (
+        <ul className="points">
+          {POINTS.map((p) => (
             <li key={p.title}>
-              <span className="label">{String(i + 1).padStart(2, '0')}</span>
               <span className="stack" style={{ gap: 2 }}>
-                <span style={{ fontSize: 15, fontWeight: 650 }}>{p.title}</span>
+                <span style={{ fontSize: 'var(--t-m)', fontWeight: 600 }}>{p.title}</span>
                 <span className="t-foot muted">{p.text}</span>
               </span>
             </li>
           ))}
-        </ol>
+        </ul>
 
         <div style={{ flex: 1, minHeight: 28 }} />
 
@@ -89,7 +88,7 @@ export function UvodScreen({ onDemo, onOwn }: Props) {
           <button className="btn btn--gray" onClick={onOwn} style={{ minHeight: 52 }}>
             Zadat vlastní trasu
           </button>
-          <p className="t-cap faint" style={{ marginTop: 6, textAlign: 'center', fontSize: 12 }}>
+          <p className="t-cap faint" style={{ marginTop: 6, textAlign: 'center', fontSize: 'var(--t-xs)' }}>
             Bez účtu a bez sledování. Trasy zůstávají v&nbsp;tomhle telefonu.
           </p>
         </div>

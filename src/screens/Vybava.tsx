@@ -41,7 +41,7 @@ export function VybavaScreen({ route, state, onToggle, onReset, onBaseGearChange
       title="Výbava"
       subtitle={route.name}
       titleAside={
-        <span aria-live="polite" style={{ fontSize: 40, lineHeight: 0.9, fontWeight: 800, fontStretch: '70%', fontVariantNumeric: 'tabular-nums' }}>
+        <span aria-live="polite" style={{ fontSize: 'var(--t-2xl)', lineHeight: 0.9, fontWeight: 800, fontStretch: 'var(--w-tight)', fontVariantNumeric: 'tabular-nums' }}>
           {done}
           <span style={{ color: '#9aa29c' }}>/{names.length}</span>
         </span>
@@ -130,7 +130,7 @@ function GearRow({
           <span
             style={{
               display: 'block',
-              fontSize: 16,
+              fontSize: 'var(--t-m)',
               fontWeight: 500,
               color: checked ? 'var(--ink-3)' : undefined,
               textDecoration: checked ? 'line-through' : undefined,
